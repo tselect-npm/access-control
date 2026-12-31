@@ -13,7 +13,7 @@ import { makeArray } from './make-array';
  * has since 1.0.0.
  */
 export function parseConditionValue(value: string | string[], environment: TEnvironment): string[] {
-  const match: string[] | null = /^{{{([a-zA-Z.-_0-9]+)}}}$/g.exec(String(value));
+  const match: string[] | null = /^{{{([a-zA-Z0-9._-]+)}}}$/g.exec(String(value));
 
   if (match) {
     return Keys.getValues(environment, match[1]);
