@@ -10,6 +10,17 @@ import { makeArray } from './make-array';
 // biome-ignore lint/suspicious/noExplicitAny: values are read and written back without being inspected
 type TRecord = Record<string, any>;
 
+/**
+ * Path segments that resolve to an object's prototype machinery rather than to its data. Reading them would hand
+ * `Object.prototype` (or a constructor) to a condition, so getValues treats them as missing.
+ */
+const PROTOTYPE_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+
+function hasOwn(obj: object, key: string): boolean {
+  // biome-ignore lint/suspicious/noPrototypeBuiltins: Object.hasOwn is ES2022; the lib and the support policy stop at ES2017
+  return Object.prototype.hasOwnProperty.call(obj, key);
+}
+
 // biome-ignore lint/complexity/noStaticOnlyClass: published API (`Keys.filter`, `Keys.list`, …); making it a module of functions would break every consumer
 export abstract class Keys {
   private static remove(obj: TRecord, pattern: string) {
@@ -23,6 +34,12 @@ export abstract class Keys {
     const nextPart = parts[1];
     const isNextPartUnwind = Keys.isUnwind(nextPart);
     const isLast = isNextPartUnwind ? count === 2 : count === 1;
+
+    // Only ever touch the object's own data. The paths come from Keys.list(), which lists own properties, so this
+    // changes nothing for them — but it stops a path through an inherited `__proto__` from reaching Object.prototype.
+    if (!hasOwn(obj, leadingPart)) {
+      return obj;
+    }
 
     if (isLast) {
       delete obj[leadingPart];
@@ -113,7 +130,7 @@ export abstract class Keys {
     const isNextUnwind = Keys.isUnwind(nextPart);
     const isLast = isNextUnwind ? parts.length === 2 : parts.length === 1;
 
-    if (Lodash.isNil(data)) {
+    if (Lodash.isNil(data) || PROTOTYPE_KEYS.has(leadingPart)) {
       return [undefined] as T[];
     }
 

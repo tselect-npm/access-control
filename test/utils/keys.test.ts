@@ -206,3 +206,34 @@ describe('AttributesUtil', () => {
     });
   });
 });
+
+describe('Keys and prototype keys', () => {
+  it('getValues() treats __proto__, constructor and prototype as missing', () => {
+    expect(Keys.getValues({}, 'constructor')).toStrictEqual([undefined]);
+    expect(Keys.getValues({}, 'constructor.name')).toStrictEqual([undefined]);
+    expect(Keys.getValues({}, '__proto__')).toStrictEqual([undefined]);
+    expect(Keys.getValues({ a: {} }, 'a.__proto__.toString')).toStrictEqual([undefined]);
+    expect(Keys.getValues({ f: () => 1 }, 'f.prototype')).toStrictEqual([undefined]);
+  });
+
+  it('filter() removes an own __proto__ key that is not allowed, without touching Object.prototype', () => {
+    const data = JSON.parse('{"a": 1, "__proto__": {"polluted": true}}');
+    const result = Keys.filter(data, ['a'], true);
+    expect(Object.keys(result)).toStrictEqual(['a']);
+    expect(Object.getOwnPropertyDescriptor(result, '__proto__')).toBeUndefined();
+    expect(({} as Record<string, unknown>).polluted).toBeUndefined();
+    expect(Object.prototype).not.toHaveProperty('polluted');
+  });
+
+  it('filter() keeps an own __proto__ key that is allowed', () => {
+    const data = JSON.parse('{"a": 1, "__proto__": {"b": 2}}');
+    const result = Keys.filter(data, ['a', '__proto__.b'], true);
+    expect(Object.getOwnPropertyDescriptor(result, '__proto__')?.value).toStrictEqual({ b: 2 });
+  });
+
+  it('filter() never deletes from Object.prototype through an inherited path', () => {
+    const before = Object.getOwnPropertyNames(Object.prototype).sort();
+    Keys.filter({ a: 1 }, ['!__proto__.toString', '!constructor.prototype.hasOwnProperty'], true);
+    expect(Object.getOwnPropertyNames(Object.prototype).sort()).toStrictEqual(before);
+  });
+});
