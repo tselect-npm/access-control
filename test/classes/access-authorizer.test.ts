@@ -1,4 +1,4 @@
-import { expect } from 'chai';
+import { describe, expect, it } from 'vitest';
 
 import { AccessAuthorizer, PermissionEffect, TPermission, TResource, TAction, DecisionCode } from '../../src';
 
@@ -25,43 +25,43 @@ describe('AccessAuthorizer', () => {
     it('Use case #1', () => {
       const relevant = authorizer.filterRelevantPermissions('tables:post', 'create', permissions);
       const ids = relevant.map(perm => perm.id);
-      expect(ids).to.have.members(['1', '6']);
+      expect([...ids].sort()).toStrictEqual(['1', '6']);
     });
 
     it('Use case #2', () => {
       const relevant = authorizer.filterRelevantPermissions('tables', 'create', permissions);
       const ids = relevant.map(perm => perm.id);
-      expect(ids).to.have.members(['6']);
+      expect([...ids].sort()).toStrictEqual(['6']);
     });
 
     it('Use case #3', () => {
       const relevant = authorizer.filterRelevantPermissions('tables:user', 'count', permissions);
       const ids = relevant.map(perm => perm.id);
-      expect(ids).to.have.members(['3', '4']);
+      expect([...ids].sort()).toStrictEqual(['3', '4']);
     });
 
     it('Use case #4', () => {
       const relevant = authorizer.filterRelevantPermissions('tables:post:1', 'read', permissions);
       const ids = relevant.map(perm => perm.id);
-      expect(ids).to.have.members(['2', '5']);
+      expect([...ids].sort()).toStrictEqual(['2', '5']);
     });
 
     it('Use case #5', () => {
       const relevant = authorizer.filterRelevantPermissions('tables:post:1', 'create', permissions);
       const ids = relevant.map(perm => perm.id);
-      expect(ids).to.have.members(['1', '6']);
+      expect([...ids].sort()).toStrictEqual(['1', '6']);
     });
 
     it('Use case #6', () => {
       const relevant = authorizer.filterRelevantPermissions('tables:foo', 'create', permissions);
       const ids = relevant.map(perm => perm.id);
-      expect(ids).to.have.members(['6']);
+      expect([...ids].sort()).toStrictEqual(['6']);
     });
 
     it('Use case #7', () => {
       const relevant = authorizer.filterRelevantPermissions('tables:post:3', 'create', permissions);
       const ids = relevant.map(perm => perm.id);
-      expect(ids).to.have.members(['1', '6', '7']);
+      expect([...ids].sort()).toStrictEqual(['1', '6', '7']);
     });
   });
 
@@ -80,10 +80,10 @@ describe('AccessAuthorizer', () => {
       ];
 
       const access = authorizer.authorize('tables:post', 'create', permissions);
-      expect(access.isAllowed()).to.equal(false);
-      expect(access.getDecisionCode()).to.equal(DecisionCode.EXPLICITLY_DENIED);
-      expect((<TPermission>access.getDecisivePermission()).id).to.equal('1');
-      expect(access.getConsideredPermissions().map(perm => perm.id)).to.have.members(['1', '6']);
+      expect(access.isAllowed()).toBe(false);
+      expect(access.getDecisionCode()).toBe(DecisionCode.EXPLICITLY_DENIED);
+      expect((<TPermission>access.getDecisivePermission()).id).toBe('1');
+      expect([...access.getConsideredPermissions().map(perm => perm.id)].sort()).toStrictEqual(['1', '6']);
     });
 
     it('should explicitly allow', () => {
@@ -98,10 +98,10 @@ describe('AccessAuthorizer', () => {
       ];
 
       const access = authorizer.authorize('tables:foo', 'create', permissions);
-      expect(access.isAllowed()).to.equal(true);
-      expect(access.getDecisionCode()).to.equal(DecisionCode.EXPLICITLY_ALLOWED);
-      expect((<TPermission>access.getDecisivePermission()).id).to.equal('6');
-      expect(access.getConsideredPermissions().map(perm => perm.id)).to.have.members(['6']);
+      expect(access.isAllowed()).toBe(true);
+      expect(access.getDecisionCode()).toBe(DecisionCode.EXPLICITLY_ALLOWED);
+      expect((<TPermission>access.getDecisivePermission()).id).toBe('6');
+      expect([...access.getConsideredPermissions().map(perm => perm.id)].sort()).toStrictEqual(['6']);
     });
 
     it('should explicitly allow', () => {
@@ -116,10 +116,10 @@ describe('AccessAuthorizer', () => {
       ];
 
       const access = authorizer.authorize('tables:foo', 'count', permissions);
-      expect(access.isAllowed()).to.equal(true);
-      expect(access.getDecisionCode()).to.equal(DecisionCode.EXPLICITLY_ALLOWED);
-      expect((<TPermission>access.getDecisivePermission()).id).to.equal('3');
-      expect(access.getConsideredPermissions().map(perm => perm.id)).to.have.members(['3']);
+      expect(access.isAllowed()).toBe(true);
+      expect(access.getDecisionCode()).toBe(DecisionCode.EXPLICITLY_ALLOWED);
+      expect((<TPermission>access.getDecisivePermission()).id).toBe('3');
+      expect([...access.getConsideredPermissions().map(perm => perm.id)].sort()).toStrictEqual(['3']);
     });
 
     it('should explicitly deny', () => {
@@ -134,17 +134,17 @@ describe('AccessAuthorizer', () => {
       ];
 
       const access = authorizer.authorize('tables:user', 'count', permissions);
-      expect(access.isAllowed()).to.equal(false);
-      expect(access.getDecisionCode()).to.equal(DecisionCode.EXPLICITLY_DENIED);
-      expect((<TPermission>access.getDecisivePermission()).id).to.equal('4');
-      expect(access.getConsideredPermissions().map(perm => perm.id)).to.have.members(['3', '4']);
+      expect(access.isAllowed()).toBe(false);
+      expect(access.getDecisionCode()).toBe(DecisionCode.EXPLICITLY_DENIED);
+      expect((<TPermission>access.getDecisivePermission()).id).toBe('4');
+      expect([...access.getConsideredPermissions().map(perm => perm.id)].sort()).toStrictEqual(['3', '4']);
     });
 
     it('should deny because no relevant permissions', () => {
       const access = authorizer.authorize('tables:user', 'count', []);
-      expect(access.isAllowed()).to.equal(false);
-      expect(access.getDecisionCode()).to.equal(DecisionCode.NO_RELEVANT_PERMISSION_FOUND);
-      expect(access.getConsideredPermissions()).to.deep.equal([]);
+      expect(access.isAllowed()).toBe(false);
+      expect(access.getDecisionCode()).toBe(DecisionCode.NO_RELEVANT_PERMISSION_FOUND);
+      expect(access.getConsideredPermissions()).toStrictEqual([]);
     });
 
     it('should explicitly deny because no deny condition matched', () => {
@@ -163,10 +163,10 @@ describe('AccessAuthorizer', () => {
       }];
 
       const access = authorizer.authorize('tables:post', 'create', permissions, { foo: 17 });
-      expect(access.isAllowed()).to.equal(false);
-      expect(access.getDecisionCode()).to.equal(DecisionCode.EXPLICITLY_DENIED);
-      expect((<TPermission>access.getDecisivePermission()).id).to.equal('1');
-      expect(access.getConsideredPermissions().map(perm => perm.id)).to.deep.equal(['1']);
+      expect(access.isAllowed()).toBe(false);
+      expect(access.getDecisionCode()).toBe(DecisionCode.EXPLICITLY_DENIED);
+      expect((<TPermission>access.getDecisivePermission()).id).toBe('1');
+      expect(access.getConsideredPermissions().map(perm => perm.id)).toStrictEqual(['1']);
     });
 
     it('should deny because no allow permission', () => {
@@ -185,10 +185,10 @@ describe('AccessAuthorizer', () => {
       }];
 
       const access = authorizer.authorize('tables:post', 'create', permissions, { foo: 12 });
-      expect(access.isAllowed()).to.equal(false);
-      expect(access.getDecisionCode()).to.equal(DecisionCode.NO_EXPLICIT_ALLOW_PERMISSION_FOUND);
-      expect(access.getDecisivePermission()).to.equal(null);
-      expect(access.getConsideredPermissions().map(perm => perm.id)).to.deep.equal(['1']);
+      expect(access.isAllowed()).toBe(false);
+      expect(access.getDecisionCode()).toBe(DecisionCode.NO_EXPLICIT_ALLOW_PERMISSION_FOUND);
+      expect(access.getDecisivePermission()).toBe(null);
+      expect(access.getConsideredPermissions().map(perm => perm.id)).toStrictEqual(['1']);
     });
 
     it('should deny because allow condition failed', () => {
@@ -207,10 +207,10 @@ describe('AccessAuthorizer', () => {
       }];
 
       const access = authorizer.authorize('tables:post', 'create', permissions, { foo: 12 });
-      expect(access.isAllowed()).to.equal(false);
-      expect(access.getDecisionCode()).to.equal(DecisionCode.EXPLICIT_ALLOW_CONDITION_FAILED);
-      expect((<TPermission>access.getDecisivePermission()).id).to.equal('1');
-      expect(access.getConsideredPermissions().map(perm => perm.id)).to.deep.equal(['1']);
+      expect(access.isAllowed()).toBe(false);
+      expect(access.getDecisionCode()).toBe(DecisionCode.EXPLICIT_ALLOW_CONDITION_FAILED);
+      expect((<TPermission>access.getDecisivePermission()).id).toBe('1');
+      expect(access.getConsideredPermissions().map(perm => perm.id)).toStrictEqual(['1']);
     });
   });
 });

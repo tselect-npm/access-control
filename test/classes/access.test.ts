@@ -1,4 +1,4 @@
-import { expect } from 'chai';
+import { describe, expect, it } from 'vitest';
 
 import { Access } from '../../src';
 import { TPermission } from '../../src/types/permission';
@@ -13,13 +13,13 @@ describe('Access', () => {
     it('should return considered permissions', () => {
       const permission: TPermission = { id: 'perm', effect: PermissionEffect.DENY, resource: '*', action: '*' };
       const access = new Access({ consideredPermissions: [permission], environment: {}, resource: 'foo', action: 'bar' });
-      expect(access.getConsideredPermissions()).to.deep.equal([permission]);
+      expect(access.getConsideredPermissions()).toStrictEqual([permission]);
     });
   });
   describe('#getEnvironment()', () => {
     it('should return the environment', () => {
       const access = new Access({ consideredPermissions: [], environment: {}, resource: 'foo', action: 'bar' });
-      expect(access.getEnvironment()).to.deep.equal({});
+      expect(access.getEnvironment()).toStrictEqual({});
     });
   });
   describe('#allow()', () => {
@@ -27,11 +27,11 @@ describe('Access', () => {
       const permission: TPermission = { id: 'perm', effect: PermissionEffect.ALLOW, resource: '*', action: '*' };
       const access = new Access({ consideredPermissions: [permission], environment: {}, resource: 'foo', action: 'bar' });
       access.allow(permission);
-      expect(access.isAllowed()).to.equal(true);
-      expect(access.isDenied()).to.equal(false);
-      expect(access.isEvaluated()).to.equal(true);
-      expect(access.getDecisionCode()).to.equal(DecisionCode.EXPLICITLY_ALLOWED);
-      expect(access.getDecisivePermission()).to.equal(permission);
+      expect(access.isAllowed()).toBe(true);
+      expect(access.isDenied()).toBe(false);
+      expect(access.isEvaluated()).toBe(true);
+      expect(access.getDecisionCode()).toBe(DecisionCode.EXPLICITLY_ALLOWED);
+      expect(access.getDecisivePermission()).toBe(permission);
     });
   });
   describe('#deny()', () => {
@@ -39,18 +39,18 @@ describe('Access', () => {
       const permission: TPermission = { id: 'perm', effect: PermissionEffect.DENY, resource: '*', action: '*' };
       const access = new Access({ consideredPermissions: [permission], environment: {}, resource: 'foo', action: 'bar' });
       access.deny(DecisionCode.EXPLICITLY_DENIED, permission);
-      expect(access.isAllowed()).to.equal(false);
-      expect(access.isDenied()).to.equal(true);
-      expect(access.isEvaluated()).to.equal(true);
-      expect(access.getDecisionCode()).to.equal(DecisionCode.EXPLICITLY_DENIED);
-      expect(access.getDecisivePermission()).to.equal(permission);
+      expect(access.isAllowed()).toBe(false);
+      expect(access.isDenied()).toBe(true);
+      expect(access.isEvaluated()).toBe(true);
+      expect(access.getDecisionCode()).toBe(DecisionCode.EXPLICITLY_DENIED);
+      expect(access.getDecisivePermission()).toBe(permission);
     });
     it('should reset decisive permission', () => {
       const permission: TPermission = { id: 'perm', effect: PermissionEffect.DENY, resource: '*', action: '*' };
       const access = new Access({ consideredPermissions: [permission], environment: {}, resource: 'foo', action: 'bar' });
       access.deny(DecisionCode.EXPLICITLY_DENIED, permission);
       access.deny(DecisionCode.NO_EXPLICIT_ALLOW_PERMISSION_FOUND);
-      expect(access.getDecisivePermission()).to.equal(null);
+      expect(access.getDecisivePermission()).toBe(null);
     });
   });
   describe('#logJournalEntry()', () => {
@@ -67,8 +67,9 @@ describe('Access', () => {
         }
       };
       access.logJournalEntry(entry);
-      expect(access.getJournal()).to.be.an('array').and.have.lengthOf(1);
-      expect(access.getJournal()[0]).to.equal(entry);
+      expect(access.getJournal()).toBeInstanceOf(Array);
+      expect(access.getJournal()).toHaveLength(1);
+      expect(access.getJournal()[0]).toBe(entry);
     });
   });
   describe('#toJSON()', () => {
@@ -86,9 +87,11 @@ describe('Access', () => {
       };
       access.logJournalEntry(entry);
       const json = access.toJSON();
-      expect(json).to.have.keys(['allowed', 'decisionCode', 'decisivePermission', 'environment', 'consideredPermissions', 'journal', 'resource', 'action']);
-      expect(json.journal).to.be.an('array').and.have.lengthOf(1);
-      expect(json.consideredPermissions).to.be.an('array').and.have.lengthOf(1);
+      expect(Object.keys(json).sort()).toStrictEqual(['allowed', 'decisionCode', 'decisivePermission', 'environment', 'consideredPermissions', 'journal', 'resource', 'action'].sort());
+      expect(json.journal).toBeInstanceOf(Array);
+      expect(json.journal).toHaveLength(1);
+      expect(json.consideredPermissions).toBeInstanceOf(Array);
+      expect(json.consideredPermissions).toHaveLength(1);
     });
   });
   describe('.fromJSON()', () => {
@@ -113,13 +116,15 @@ describe('Access', () => {
         }]
       };
       const access = Access.fromJSON(json);
-      expect(access.isAllowed()).to.equal(true);
-      expect(access.getDecisivePermission()).to.be.an('object');
-      expect(access.getDecisionCode()).to.eql(DecisionCode.EXPLICITLY_ALLOWED);
-      expect(access.getConsideredPermissions()).to.be.an('array').and.have.lengthOf(1);
-      expect(access.getJournal()).to.be.an('array').and.have.lengthOf(1);
-      expect(access.getResource()).to.equal('foo');
-      expect(access.getAction()).to.equal('bar');
+      expect(access.isAllowed()).toBe(true);
+      expect(access.getDecisivePermission()).toBeTypeOf('object');
+      expect(access.getDecisionCode()).toStrictEqual(DecisionCode.EXPLICITLY_ALLOWED);
+      expect(access.getConsideredPermissions()).toBeInstanceOf(Array);
+      expect(access.getConsideredPermissions()).toHaveLength(1);
+      expect(access.getJournal()).toBeInstanceOf(Array);
+      expect(access.getJournal()).toHaveLength(1);
+      expect(access.getResource()).toBe('foo');
+      expect(access.getAction()).toBe('bar');
     });
   });
 });

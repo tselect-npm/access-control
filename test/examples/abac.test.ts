@@ -1,11 +1,14 @@
-import { MemoryStore, AccessControl, Subject, PermissionEffect, Keys } from '../';
-import * as express from 'express';
-import { NextFunction, Response, Request } from 'express';
-import bodyParser = require('body-parser');
-import { StatusCode } from '@bluejay/status-code';
-import * as supertest from 'supertest';
-import { WILD_CARD } from '../src/constants/wild-card';
-import { expect } from 'chai';
+/**
+ * An ABAC walkthrough over a real HTTP stack: an express app whose routes ask
+ * the access control for a decision, exercised end to end with supertest.
+ *
+ * This used to live in `examples/` as a script nothing ran. It is a test now so
+ * that it cannot rot.
+ */
+import express, { type NextFunction, type Request, type Response } from 'express';
+import supertest from 'supertest';
+import { describe, expect, it } from 'vitest';
+import { AccessControl, Keys, MemoryStore, PermissionEffect, Subject, WILD_CARD } from '../../src';
 
 class UserSubject extends Subject<{ name: string }> {
   public getPrincipal() {
@@ -15,7 +18,7 @@ class UserSubject extends Subject<{ name: string }> {
 
 enum Role {
   ADMIN = 'admin',
-  CUSTOMER = 'customer'
+  CUSTOMER = 'customer',
 }
 
 interface ICustomRequest extends Request {
@@ -23,7 +26,7 @@ interface ICustomRequest extends Request {
 }
 
 const app = express();
-app.use(bodyParser.json());
+app.use(express.json());
 
 const store = new MemoryStore();
 const accessControl = new AccessControl({ store });
@@ -36,7 +39,7 @@ store
     id: 'AdminPolicy',
     effect: PermissionEffect.ALLOW,
     resource: '*',
-    action: '*'
+    action: '*',
   })
   .addPermissionToRole(Role.CUSTOMER, {
     id: 'CustomerCreatePostPolicy',
@@ -47,10 +50,10 @@ store
     condition: {
       stringEquals: {
         forAllValues: {
-          bodyAttributes: ['title', 'content', 'tags.[].name']
-        }
-      }
-    }
+          bodyAttributes: ['title', 'content', 'tags.[].name'],
+        },
+      },
+    },
   })
   .addPermissionToRole(Role.CUSTOMER, {
     id: 'CustomerUpdatePostPolicyNullContent',
@@ -60,10 +63,10 @@ store
     condition: {
       null: {
         simpleValue: {
-          'body.content': 'true'
-        }
-      }
-    }
+          'body.content': 'true',
+        },
+      },
+    },
   })
   .addPermissionToRole(Role.CUSTOMER, {
     id: 'CustomerListPostPolicy',
@@ -74,131 +77,116 @@ store
     condition: {
       numberLowerThanEquals: {
         simpleValueIfExists: {
-          'query.limit': '100'
-        }
-      }
-    }
+          'query.limit': '100',
+        },
+      },
+    },
   })
   .addRoleToSubject(john, Role.ADMIN)
   .addRoleToSubject(brian, Role.CUSTOMER);
 
-// Simple/fake authentication middleware that will create a subject based on the headers.
-function authenticate(req: ICustomRequest, res: Response, next: NextFunction) {
-  req.subject = new UserSubject({ name: req.get('x-me') as string });
+// Simple/fake authentication middleware that creates a subject from the headers.
+function authenticate(req: Request, _res: Response, next: NextFunction) {
+  (req as ICustomRequest).subject = new UserSubject({ name: req.get('x-me') as string });
   next();
 }
 
-// We expose a POST /posts endpoint that allows users to create posts.
-app.post('/posts', authenticate, async (req: ICustomRequest, res: Response) => {
-  const { body } = req;
+// POST /posts lets users create posts.
+app.post('/posts', authenticate, async (req: Request, res: Response) => {
+  const { body, subject } = req as ICustomRequest;
 
-  // We request the authorization and include the body's attributes for the access control to check the properties it contains.
-  const access = await accessControl.authorize(req.subject, 'posts', 'create', { bodyAttributes: Keys.list(body) });
+  // Pass the body's attribute paths so the access control can check which properties it contains.
+  const access = await accessControl.authorize(subject, 'posts', 'create', { bodyAttributes: Keys.list(body) });
 
   if (access.isAllowed()) {
-    // Set the user id if not set in the body, ie. when Brian creates a post.
+    // Default the author to the caller, i.e. when Brian creates a post.
     if (!body.user_id) {
-      body.user_id = req.subject.getPrincipal();
+      body.user_id = subject.getPrincipal();
     }
 
-    // Set some sensitive data for this example.
+    // Some sensitive data, for the purpose of this example.
     body.sensitive_data = 'foo';
 
-    // We're filtering the fields that get returned based on the returnedAttributes we stored in the permission.
-    // If no returned attributes are defined, we'll consider that the user is admin and return them all.
-    const payload = Keys.filter(body,access.getReturnedAttributes() || WILD_CARD);
-
-    res.status(StatusCode.CREATED).json(payload);
+    // Filter the response with the returnedAttributes stored on the permission.
+    // No returned attributes means the caller is an admin: return everything.
+    res.status(201).json(Keys.filter(body, access.getReturnedAttributes() || WILD_CARD));
   } else {
-    res.status(StatusCode.FORBIDDEN).end();
+    res.status(403).end();
   }
 });
 
-app.get('/posts', authenticate, async (req: ICustomRequest, res: Response) => {
-  const { query } = req;
-
-  if (req.query.limit) {
-    req.query.limit = parseInt(req.query.limit, 10);
+app.get('/posts', authenticate, async (req: Request, res: Response) => {
+  const { subject } = req as ICustomRequest;
+  // Express 5's req.query is a getter, so build the environment rather than mutating it.
+  const query: Record<string, unknown> = { ...req.query };
+  if (typeof query.limit === 'string') {
+    query.limit = Number.parseInt(query.limit, 10);
   }
 
-  const access = await accessControl.authorize(req.subject, 'posts', 'list', { query });
+  const access = await accessControl.authorize(subject, 'posts', 'list', { query });
 
   if (access.isAllowed()) {
-    if(access.getCustomData()) {
-      res.status(StatusCode.OK).json(access.getCustomData());
+    if (access.getCustomData()) {
+      res.status(200).json(access.getCustomData());
     } else {
-      res.status(StatusCode.OK).end();
+      res.status(200).end();
     }
   } else {
-    res.status(StatusCode.FORBIDDEN).end();
-  }
-
-
-});
-
-app.patch('/posts/:id', authenticate, async (req: ICustomRequest, res: Response) => {
-  const { body } = req;
-
-  const access = await accessControl.authorize(req.subject, 'posts', 'update', { body });
-
-  if (access.isAllowed()) {
-    res.status(StatusCode.OK).end();
-  } else {
-    res.status(StatusCode.FORBIDDEN).end();
+    res.status(403).end();
   }
 });
 
-Promise.resolve().then(async () => {
-  await supertest(app)
-    .post('/posts')
-    .set('x-me', 'john')
-    .send({ title: 'foo', content: 'bar', user_id: 'brian' }) // John can create a post on behalf of Brian
-    .expect(StatusCode.CREATED, { title: 'foo', content: 'bar', user_id: 'brian', sensitive_data: 'foo' }); // John receives the sensitive data
+app.patch('/posts/:id', authenticate, async (req: Request, res: Response) => {
+  const { body, subject } = req as ICustomRequest;
 
-  await supertest(app)
-    .post('/posts')
-    .set('x-me', 'brian')
-    .send({ title: 'foo', content: 'bar', tags: [{ name: 'foo' }] }) // Brian can create a post for himself
-    .expect(StatusCode.CREATED, { title: 'foo', content: 'bar', user_id: 'brian' }); // Brian does NOT receive the sensitive data
+  const access = await accessControl.authorize(subject, 'posts', 'update', { body });
 
-  await supertest(app)
-    .post('/posts')
-    .set('x-me', 'brian')
-    .send({ title: 'foo', content: 'bar', user_id: 'john' })  // Brian can NOT create a post on behalf of John
-    .expect(StatusCode.FORBIDDEN);
+  res.status(access.isAllowed() ? 200 : 403).end();
+});
 
-  const response = await supertest(app)
-    .get('/posts')
-    .set('x-me', 'brian')
-    .expect(StatusCode.OK);  // No `limit` provided: the request is authorized.
-  expect(response.body).to.deep.equal({ businessRule: 'rule1' });
+describe('ABAC example', () => {
+  it('lets an admin create a post on behalf of someone else, and returns the sensitive data', async () => {
+    await supertest(app)
+      .post('/posts')
+      .set('x-me', 'john')
+      .send({ title: 'foo', content: 'bar', user_id: 'brian' })
+      .expect(201, { title: 'foo', content: 'bar', user_id: 'brian', sensitive_data: 'foo' });
+  });
 
-  await supertest(app)
-    .get('/posts')
-    .set('x-me', 'brian')
-    .query({ limit: 20 })
-    .expect(StatusCode.OK); // limit=20, which is lower than 100: the request is authorized.
+  it('lets a customer create a post for themselves, without the sensitive data', async () => {
+    await supertest(app)
+      .post('/posts')
+      .set('x-me', 'brian')
+      .send({ title: 'foo', content: 'bar', tags: [{ name: 'foo' }] })
+      .expect(201, { title: 'foo', content: 'bar', user_id: 'brian' });
+  });
 
-  await supertest(app)
-    .get('/posts')
-    .set('x-me', 'brian')
-    .query({ limit: 110 })
-    .expect(StatusCode.FORBIDDEN); // limit=110, which is greater than 100: the request is NOT authorized.
+  it('does not let a customer create a post on behalf of someone else', async () => {
+    await supertest(app)
+      .post('/posts')
+      .set('x-me', 'brian')
+      .send({ title: 'foo', content: 'bar', user_id: 'john' })
+      .expect(403);
+  });
 
-  await supertest(app)
-    .patch('/posts/1')
-    .set('x-me', 'brian')
-    .send({ content: null })
-    .expect(StatusCode.OK); // Brian can erase the content.
+  it('authorizes a listing without a limit, and returns the custom data', async () => {
+    const response = await supertest(app).get('/posts').set('x-me', 'brian').expect(200);
+    expect(response.body).toStrictEqual({ businessRule: 'rule1' });
+  });
 
-  await supertest(app)
-    .patch('/posts/1')
-    .set('x-me', 'brian')
-    .send({ content: 'forbidden' }) // Brian cannot modify the content.
-    .expect(StatusCode.FORBIDDEN);
+  it('authorizes a listing with a limit under 100', async () => {
+    await supertest(app).get('/posts').set('x-me', 'brian').query({ limit: 20 }).expect(200);
+  });
 
-  process.exit(0);
-}).catch(err => {
-  console.error(err);
-  process.exit(1);
+  it('refuses a listing with a limit over 100', async () => {
+    await supertest(app).get('/posts').set('x-me', 'brian').query({ limit: 110 }).expect(403);
+  });
+
+  it('lets a customer erase the content', async () => {
+    await supertest(app).patch('/posts/1').set('x-me', 'brian').send({ content: null }).expect(200);
+  });
+
+  it('does not let a customer modify the content', async () => {
+    await supertest(app).patch('/posts/1').set('x-me', 'brian').send({ content: 'forbidden' }).expect(403);
+  });
 });

@@ -1,4 +1,4 @@
-import { expect } from 'chai';
+import { describe, expect, it } from 'vitest';
 
 import { ConditionEvaluator } from '../../src';
 import { ConditionEvaluationErrorCode } from '../../src/constants/condition-evaluation-error-code';
@@ -14,42 +14,42 @@ describe('ConditionEvaluator', () => {
   describe('#evaluate()', () => {
     it('should return a positive evaluation if no condition', () => {
       const evaluation = conditionEvaluator.evaluate(null, {});
-      expect(evaluation.succeeded()).to.equal(true);
-      expect(evaluation.getResultCode()).to.equal(ConditionEvaluationResultCode.SUCCESS);
-      expect(evaluation.getErrorCode()).to.equal(null);
-      expect(evaluation.getErrorDetails()).to.equal(null);
+      expect(evaluation.succeeded()).toBe(true);
+      expect(evaluation.getResultCode()).toBe(ConditionEvaluationResultCode.SUCCESS);
+      expect(evaluation.getErrorCode()).toBe(null);
+      expect(evaluation.getErrorDetails()).toBe(null);
     });
     it('should return a positive evaluation for an empty condition', () => {
       const evaluation = conditionEvaluator.evaluate({}, {});
-      expect(evaluation.succeeded()).to.equal(true);
-      expect(evaluation.getResultCode()).to.equal(ConditionEvaluationResultCode.SUCCESS);
-      expect(evaluation.getErrorCode()).to.equal(null);
-      expect(evaluation.getErrorDetails()).to.equal(null);
+      expect(evaluation.succeeded()).toBe(true);
+      expect(evaluation.getResultCode()).toBe(ConditionEvaluationResultCode.SUCCESS);
+      expect(evaluation.getErrorCode()).toBe(null);
+      expect(evaluation.getErrorDetails()).toBe(null);
     });
     it('should return a negative evaluation if condition is invalid', () => {
       const evaluation = conditionEvaluator.evaluate([] as any, {});
-      expect(evaluation.succeeded()).to.equal(false);
-      expect(evaluation.getResultCode()).to.equal(ConditionEvaluationResultCode.ERROR);
-      expect(evaluation.getErrorCode()).to.equal(ConditionEvaluationErrorCode.MALFORMED_CONDITION);
-      expect(evaluation.getErrorDetails()).to.deep.equal({ value: [] });
+      expect(evaluation.succeeded()).toBe(false);
+      expect(evaluation.getResultCode()).toBe(ConditionEvaluationResultCode.ERROR);
+      expect(evaluation.getErrorCode()).toBe(ConditionEvaluationErrorCode.MALFORMED_CONDITION);
+      expect(evaluation.getErrorDetails()).toStrictEqual({ value: [] });
     });
     it('should return a negative evaluation if condition contains an unknown operator', () => {
       const evaluation = conditionEvaluator.evaluate({
         wrong: { exactValue: 'blah' }
       } as any, { foo: '' });
-      expect(evaluation.succeeded()).to.equal(false);
-      expect(evaluation.getResultCode()).to.equal(ConditionEvaluationResultCode.ERROR);
-      expect(evaluation.getErrorCode()).to.equal(ConditionEvaluationErrorCode.UNKNOWN_OPERATOR);
-      expect(evaluation.getErrorDetails()).to.deep.equal({ value: 'wrong' });
+      expect(evaluation.succeeded()).toBe(false);
+      expect(evaluation.getResultCode()).toBe(ConditionEvaluationResultCode.ERROR);
+      expect(evaluation.getErrorCode()).toBe(ConditionEvaluationErrorCode.UNKNOWN_OPERATOR);
+      expect(evaluation.getErrorDetails()).toStrictEqual({ value: 'wrong' });
     });
     it('should return a negative evaluation if condition contains an unknown modifier', () => {
       const evaluation = conditionEvaluator.evaluate({
         numberGreaterThan: { foo: 'blah' }
       } as any, { foo: '' });
-      expect(evaluation.succeeded()).to.equal(false);
-      expect(evaluation.getResultCode()).to.equal(ConditionEvaluationResultCode.ERROR);
-      expect(evaluation.getErrorCode()).to.equal(ConditionEvaluationErrorCode.UNKNOWN_MODIFIER);
-      expect(evaluation.getErrorDetails()).to.deep.equal({ value: 'foo' });
+      expect(evaluation.succeeded()).toBe(false);
+      expect(evaluation.getResultCode()).toBe(ConditionEvaluationResultCode.ERROR);
+      expect(evaluation.getErrorCode()).toBe(ConditionEvaluationErrorCode.UNKNOWN_MODIFIER);
+      expect(evaluation.getErrorDetails()).toStrictEqual({ value: 'foo' });
     });
     it('should return a positive evaluation if condition is met', () => {
       const evaluation = conditionEvaluator.evaluate({
@@ -59,7 +59,7 @@ describe('ConditionEvaluator', () => {
           }
         }
       }, { foo: 15 });
-      expect(evaluation.succeeded()).to.equal(true);
+      expect(evaluation.succeeded()).toBe(true);
     });
     it('should return a positive evaluation if env is undefined but operator is optional', () => {
       const evaluation = conditionEvaluator.evaluate({
@@ -69,7 +69,7 @@ describe('ConditionEvaluator', () => {
           }
         }
       }, {});
-      expect(evaluation.succeeded()).to.equal(true);
+      expect(evaluation.succeeded()).toBe(true);
     });
     it('should return a negative evaluation if condition is NOT met', () => {
       const evaluation = conditionEvaluator.evaluate({
@@ -79,7 +79,7 @@ describe('ConditionEvaluator', () => {
           }
         }
       }, { foo: 11 });
-      expect(evaluation.succeeded()).to.equal(false);
+      expect(evaluation.succeeded()).toBe(false);
     });
     it('should return a negative evaluation if condition is NOT met', () => {
       const evaluation = conditionEvaluator.evaluate({
@@ -89,10 +89,10 @@ describe('ConditionEvaluator', () => {
           }
         }
       }, { foo: 11 });
-      expect(evaluation.succeeded()).to.equal(false);
-      expect(evaluation.getResultCode()).to.equal(ConditionEvaluationResultCode.FAILURE);
-      expect(evaluation.getErrorCode()).to.equal(null);
-      expect(evaluation.getErrorDetails()).to.equal(null);
+      expect(evaluation.succeeded()).toBe(false);
+      expect(evaluation.getResultCode()).toBe(ConditionEvaluationResultCode.FAILURE);
+      expect(evaluation.getErrorCode()).toBe(null);
+      expect(evaluation.getErrorDetails()).toBe(null);
     });
     it('should return a negative evaluation if env value is invalid', () => {
       const evaluation = conditionEvaluator.evaluate({
@@ -102,10 +102,10 @@ describe('ConditionEvaluator', () => {
           }
         }
       }, { foo: true });
-      expect(evaluation.succeeded()).to.equal(false);
-      expect(evaluation.getResultCode()).to.equal(ConditionEvaluationResultCode.ERROR);
-      expect(evaluation.getErrorCode()).to.equal(ConditionEvaluationErrorCode.INVALID_ENVIRONMENT_VALUE);
-      expect(evaluation.getErrorDetails()).to.deep.equal({
+      expect(evaluation.succeeded()).toBe(false);
+      expect(evaluation.getResultCode()).toBe(ConditionEvaluationResultCode.ERROR);
+      expect(evaluation.getErrorCode()).toBe(ConditionEvaluationErrorCode.INVALID_ENVIRONMENT_VALUE);
+      expect(evaluation.getErrorDetails()).toStrictEqual({
         attribute: 'foo',
         operator: 'numberGreaterThan',
         modifier: 'simpleValueIfExists',
@@ -120,10 +120,10 @@ describe('ConditionEvaluator', () => {
           }
         }
       }, { foo: 13 });
-      expect(evaluation.succeeded()).to.equal(false);
-      expect(evaluation.getResultCode()).to.equal(ConditionEvaluationResultCode.ERROR);
-      expect(evaluation.getErrorCode()).to.equal(ConditionEvaluationErrorCode.INVALID_CONDITION_VALUE);
-      expect(evaluation.getErrorDetails()).to.deep.equal({
+      expect(evaluation.succeeded()).toBe(false);
+      expect(evaluation.getResultCode()).toBe(ConditionEvaluationResultCode.ERROR);
+      expect(evaluation.getErrorCode()).toBe(ConditionEvaluationErrorCode.INVALID_CONDITION_VALUE);
+      expect(evaluation.getErrorDetails()).toStrictEqual({
         attribute: 'foo',
         operator: 'numberGreaterThan',
         modifier: 'simpleValueIfExists',
@@ -138,7 +138,7 @@ describe('ConditionEvaluator', () => {
           }
         }
       }, { foo: { id: 1 }, bar: { id: 1 } });
-      expect(evaluation.succeeded()).to.equal(true);
+      expect(evaluation.succeeded()).toBe(true);
     });
     it('should ignore object values (simple object - required match)', () => {
       const evaluation = conditionEvaluator.evaluate({
@@ -148,7 +148,7 @@ describe('ConditionEvaluator', () => {
           }
         }
       }, { foo: { id: 1 }, allowed: { ids: [1] } });
-      expect(evaluation.succeeded()).to.equal(false);
+      expect(evaluation.succeeded()).toBe(false);
     });
 
     it('should ignore object values (simple object - optional match)', () => {
@@ -159,7 +159,7 @@ describe('ConditionEvaluator', () => {
           }
         }
       }, { foo: { id: 1 }, allowed: { ids: [1] } });
-      expect(evaluation.succeeded()).to.equal(true);
+      expect(evaluation.succeeded()).toBe(true);
     });
 
     it('should ignore object values (nested object - required match)', () => {
@@ -170,7 +170,7 @@ describe('ConditionEvaluator', () => {
           }
         }
       }, { foo: [{ id: 1 }], allowed: { ids: [1] } });
-      expect(evaluation.succeeded()).to.equal(false);
+      expect(evaluation.succeeded()).toBe(false);
     });
 
     it('should ignore object values (nested object - optional match)', () => {
@@ -181,7 +181,7 @@ describe('ConditionEvaluator', () => {
           }
         }
       }, { foo: [{ id: 1 }], allowed: { ids: [1] } });
-      expect(evaluation.succeeded()).to.equal(true);
+      expect(evaluation.succeeded()).toBe(true);
     });
   });
 });

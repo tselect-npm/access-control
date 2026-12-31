@@ -1,4 +1,4 @@
-import { expect } from 'chai';
+import { describe, expect, it } from 'vitest';
 
 import { Subject, AccessControl, MemoryStore, Access } from '../../src';
 
@@ -14,13 +14,13 @@ describe('AccessControl', () => {
   describe('#authorize()', () => {
     it('should return an access', async () => {
       const access = await accessControl.authorize(subject, 'foo', 'bar', {});
-      expect(access).to.be.instanceOf(Access);
+      expect(access).toBeInstanceOf(Access);
     });
   });
   describe('#can()', () => {
     it('should return the access result', async () => {
       const can = await accessControl.can(subject, 'foo', 'bar', {});
-      expect(can).to.be.equal(false);
+      expect(can).toBe(false);
     });
   });
 });
