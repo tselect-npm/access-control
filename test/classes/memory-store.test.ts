@@ -75,6 +75,17 @@ describe('MemoryStore', () => {
       expect(rolePermissions).toHaveLength(1);
       expect(rolePermissions[0].id).toBe('1');
     });
+    it('should register a permission without an id under the id it is assigned', () => {
+      // The types require an id, but createPermission assigns one when it is missing and
+      // JavaScript callers rely on that. 1.0.8 registered the role under `undefined`.
+      const store = new MemoryStore();
+      const permission = { effect: PermissionEffect.ALLOW, resource: '*', action: '*' } as TPermission;
+      store.addPermissionToRole('admin', permission);
+      const rolePermissions = store.getPermissionsForRole('admin');
+      expect(rolePermissions).toHaveLength(1);
+      expect(rolePermissions[0]).toBe(permission);
+      expect(rolePermissions[0].id).toBeTypeOf('string');
+    });
     it('should throw if permission does not exist', () => {
       const store = new MemoryStore();
       expect(() => {

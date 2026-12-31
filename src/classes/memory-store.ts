@@ -48,10 +48,11 @@ export class MemoryStore implements IStore {
   }
 
   public addPermissionToRole(role: TRole, permissionOrId: TPermissionOrId): this {
-    const id = toPermissionId(permissionOrId);
+    let id = toPermissionId(permissionOrId);
     if (!this.permissions.has(id)) {
       if (Lodash.isPlainObject(permissionOrId)) {
-        this.createPermission(permissionOrId as TPermission);
+        // Read the id back: createPermission assigns one when the permission has none.
+        id = this.createPermission(permissionOrId as TPermission).id;
       } else {
         throw new Error(`Not an existing permission: ${id}.`);
       }
