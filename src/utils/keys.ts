@@ -16,11 +16,6 @@ type TRecord = Record<string, any>;
  */
 const PROTOTYPE_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 
-function hasOwn(obj: object, key: string): boolean {
-  // biome-ignore lint/suspicious/noPrototypeBuiltins: Object.hasOwn is ES2022; the lib and the support policy stop at ES2017
-  return Object.prototype.hasOwnProperty.call(obj, key);
-}
-
 // biome-ignore lint/complexity/noStaticOnlyClass: published API (`Keys.filter`, `Keys.list`, …); making it a module of functions would break every consumer
 export abstract class Keys {
   private static remove(obj: TRecord, pattern: string) {
@@ -37,7 +32,8 @@ export abstract class Keys {
 
     // Only ever touch the object's own data. The paths come from Keys.list(), which lists own properties, so this
     // changes nothing for them — but it stops a path through an inherited `__proto__` from reaching Object.prototype.
-    if (!hasOwn(obj, leadingPart)) {
+    // biome-ignore lint/suspicious/noPrototypeBuiltins: Object.hasOwn is ES2022; the lib and the support policy stop at ES2017
+    if (!Object.prototype.hasOwnProperty.call(obj, leadingPart)) {
       return obj;
     }
 
