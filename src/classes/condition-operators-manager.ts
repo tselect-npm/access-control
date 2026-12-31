@@ -1,6 +1,6 @@
 import { TConstructible } from '@bluejay/utils';
-import * as Lodash from 'lodash';
-import * as moment from 'moment';
+import Lodash from 'lodash';
+import moment from 'moment';
 import { Moment } from 'moment';
 import { IConditionOperatorsManager } from '../interfaces/condition-operators-manager';
 import { Keys } from '../utils/keys';

@@ -1,4 +1,4 @@
-import * as Lodash from 'lodash';
+import Lodash from 'lodash';
 import { IConditionModifiersManager } from '../interfaces/condition-modifiers-manager';
 import { TConditionOperatorHandler } from '../types/condition-operator-handler';
 import { TConditionValue } from '../types/condition-value';

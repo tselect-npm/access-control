@@ -1,4 +1,4 @@
-import * as Lodash from 'lodash';
+import Lodash from 'lodash';
 import * as UUID from 'uuid';
 import { IStore } from '../interfaces/store';
 import { ISubject } from '../interfaces/subject';

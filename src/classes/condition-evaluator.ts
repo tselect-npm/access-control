@@ -1,4 +1,4 @@
-import * as Lodash from 'lodash';
+import Lodash from 'lodash';
 import { ConditionEvaluationErrorCode } from '../constants/condition-evaluation-error-code';
 import { ConditionModifier } from '../constants/condition-modifier';
 import { ConditionOperator } from '../constants/condition-operator';

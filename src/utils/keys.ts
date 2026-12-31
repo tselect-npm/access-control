@@ -1,5 +1,5 @@
 import { makeArray } from '@bluejay/utils';
-import * as Lodash from 'lodash';
+import Lodash from 'lodash';
 import { BANG } from '../constants/bang';
 import { PROPERTY_SEPARATOR } from '../constants/property-separator';
 import { UNWIND } from '../constants/unwind';

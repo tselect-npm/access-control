@@ -1,4 +1,4 @@
-import * as Lodash from 'lodash';
+import Lodash from 'lodash';
 import { TPermission } from '../types/permission';
 import { TPermissionId } from '../types/permission-id';
 import { TPermissionOrId } from '../types/permission-or-id';

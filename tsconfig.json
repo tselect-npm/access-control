@@ -11,6 +11,7 @@
     "declaration": true,
     "noImplicitAny": true,
     "noImplicitReturns": true,
+    "esModuleInterop": true,
     "suppressImplicitAnyIndexErrors": true,
     "inlineSourceMap": true,
     "outDir": "dist",
@@ -18,9 +19,7 @@
       "es2017"
     ],
     "types": [
-      "node",
-      "mocha",
-      "chai"
+      "node"
     ],
     "removeComments": true
   },
