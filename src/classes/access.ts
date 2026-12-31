@@ -1,14 +1,14 @@
 import { DecisionCode } from '../constants/decision-code';
-import { IAccess } from '../interfaces/access';
-import { TAccessConstructorOptions } from '../types/access-constructor-options';
-import { TAccessJournal, TAccessJournalEntry } from '../types/access-journal';
-import { TAccessJSON } from '../types/access-json';
-import { TAction } from '../types/action';
-import { TAttributeName } from '../types/attribute-name';
-import { TEnvironment } from '../types/environment';
-import { TPermission } from '../types/permission';
-import { TResource } from '../types/resource';
-import { TWildCard } from '../types/wild-card';
+import type { IAccess } from '../interfaces/access';
+import type { TAccessConstructorOptions } from '../types/access-constructor-options';
+import type { TAccessJournal, TAccessJournalEntry } from '../types/access-journal';
+import type { TAccessJSON } from '../types/access-json';
+import type { TAction } from '../types/action';
+import type { TAttributeName } from '../types/attribute-name';
+import type { TEnvironment } from '../types/environment';
+import type { TPermission } from '../types/permission';
+import type { TResource } from '../types/resource';
+import type { TWildCard } from '../types/wild-card';
 
 export class Access implements IAccess {
   private journal: TAccessJournal;
@@ -53,6 +53,7 @@ export class Access implements IAccess {
     return this.decisivePermission ? this.decisivePermission.returnedAttributes : undefined;
   }
 
+  // biome-ignore lint/complexity/noBannedTypes: published return type; `object` would reject the primitives customData accepts
   public getCustomData(): Object | undefined {
     return this.decisivePermission ? this.decisivePermission.customData : undefined;
   }
@@ -103,7 +104,7 @@ export class Access implements IAccess {
       decisivePermission: this.getDecisivePermission(),
       environment: this.getEnvironment(),
       consideredPermissions: this.getConsideredPermissions(),
-      journal: this.getJournal()
+      journal: this.getJournal(),
     };
   }
 

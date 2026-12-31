@@ -58,10 +58,14 @@ describe('ConditionModifiersManager', () => {
       expect(handlersManager.forAllValuesIfExists(() => false, ['foo', 'bar'], ['bar'])).toBe(false);
     });
     it('should return false if one return false', () => {
-      expect(handlersManager.forAllValuesIfExists((a, b) => a === b, ['foo', 'bar', 'baz'], ['bar', 'boz'])).toBe(false);
+      expect(handlersManager.forAllValuesIfExists((a, b) => a === b, ['foo', 'bar', 'baz'], ['bar', 'boz'])).toBe(
+        false,
+      );
     });
     it('should return true for a mix of correct and non existing values', () => {
-      expect(handlersManager.forAllValuesIfExists((a, b) => a === b, ['foo', 'bar'], ['foo', 'bar', undefined])).toBe(true);
+      expect(handlersManager.forAllValuesIfExists((a, b) => a === b, ['foo', 'bar'], ['foo', 'bar', undefined])).toBe(
+        true,
+      );
     });
     it('should return true if no values', () => {
       expect(handlersManager.forAllValuesIfExists(() => false, ['foo'], [])).toBe(true);
@@ -97,7 +101,9 @@ describe('ConditionModifiersManager', () => {
       expect(handlersManager.forAnyValueIfExists((a, b) => a === b, ['foo', 'bar', 'baz'], ['bar', 'boz'])).toBe(true);
     });
     it('should return true for a mix of correct and non existing values', () => {
-      expect(handlersManager.forAnyValueIfExists((a, b) => a === b, ['foo', 'bar'], [undefined, 'foo', 'boz'])).toBe(true);
+      expect(handlersManager.forAnyValueIfExists((a, b) => a === b, ['foo', 'bar'], [undefined, 'foo', 'boz'])).toBe(
+        true,
+      );
     });
     it('should return false if no values', () => {
       expect(handlersManager.forAnyValueIfExists(() => false, ['foo'], [])).toBe(false);

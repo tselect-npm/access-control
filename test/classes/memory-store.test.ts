@@ -1,13 +1,15 @@
 import { describe, expect, it } from 'vitest';
 
 import { MemoryStore } from '../../src';
-import { PermissionEffect } from '../../src/constants/permission-effect';
-import { TPermission } from '../../src/types/permission';
 import { Subject } from '../../src/classes/subject';
+import { PermissionEffect } from '../../src/constants/permission-effect';
+import type { TPermission } from '../../src/types/permission';
 
 describe('MemoryStore', () => {
   class TestSubject extends Subject<{ id: number }> {
-    getPrincipal() { return this.get('id') };
+    getPrincipal() {
+      return this.get('id');
+    }
   }
 
   describe('#createPermission()', () => {
@@ -25,7 +27,12 @@ describe('MemoryStore', () => {
     });
     it('should preserve the existing id', () => {
       const store = new MemoryStore();
-      const permission = store.createPermission({ id: '1', effect: PermissionEffect.ALLOW, resource: '*', action: '*' });
+      const permission = store.createPermission({
+        id: '1',
+        effect: PermissionEffect.ALLOW,
+        resource: '*',
+        action: '*',
+      });
       expect(permission.id).toBe('1');
     });
   });
@@ -51,7 +58,12 @@ describe('MemoryStore', () => {
   describe('#replacePermission()', () => {
     it('should replace permission', () => {
       const store = new MemoryStore();
-      const permission = store.createPermission({ id: '1', effect: PermissionEffect.ALLOW, resource: '*', action: '*' });
+      const permission = store.createPermission({
+        id: '1',
+        effect: PermissionEffect.ALLOW,
+        resource: '*',
+        action: '*',
+      });
       expect(store.getPermissionById(permission.id)).toBe(permission);
       const newPermission = { id: '1', effect: PermissionEffect.DENY, resource: '*', action: '*' };
       store.replacePermission(newPermission);
@@ -61,7 +73,12 @@ describe('MemoryStore', () => {
   describe('#addPermissionToRole()', () => {
     it('should add an existing permission to role', () => {
       const store = new MemoryStore();
-      const permission = store.createPermission({ id: '1', effect: PermissionEffect.ALLOW, resource: '*', action: '*' });
+      const permission = store.createPermission({
+        id: '1',
+        effect: PermissionEffect.ALLOW,
+        resource: '*',
+        action: '*',
+      });
       store.addPermissionToRole('admin', permission.id);
       const rolePermissions = store.getPermissionsForRole('admin');
       expect(rolePermissions).toHaveLength(1);
@@ -107,7 +124,12 @@ describe('MemoryStore', () => {
   describe('#removePermissionFromRole()', () => {
     it('should remove permission from role', () => {
       const store = new MemoryStore();
-      const permission = store.createPermission({ id: '1', effect: PermissionEffect.ALLOW, resource: '*', action: '*' });
+      const permission = store.createPermission({
+        id: '1',
+        effect: PermissionEffect.ALLOW,
+        resource: '*',
+        action: '*',
+      });
       store.addPermissionToRole('admin', permission.id);
       store.removePermissionFromRole('admin', permission.id);
       const rolePermissions = store.getPermissionsForRole('admin');
@@ -115,7 +137,12 @@ describe('MemoryStore', () => {
     });
     it('should not throw if permission does not belong to role', () => {
       const store = new MemoryStore();
-      const permission = store.createPermission({ id: '1', effect: PermissionEffect.ALLOW, resource: '*', action: '*' });
+      const permission = store.createPermission({
+        id: '1',
+        effect: PermissionEffect.ALLOW,
+        resource: '*',
+        action: '*',
+      });
       expect(() => {
         store.removePermissionFromRole('admin', permission);
       }).not.toThrow();

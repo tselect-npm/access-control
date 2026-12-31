@@ -1,4 +1,4 @@
-import { ISubject } from '../interfaces/subject';
-import { TSubjectPrincipal } from './subject-principal';
+import type { ISubject } from '../interfaces/subject';
+import type { TSubjectPrincipal } from './subject-principal';
 
-export type TSubjectOrPrincipal<T extends object = {}> = TSubjectPrincipal | ISubject<T>;
+export type TSubjectOrPrincipal<T extends object = object> = TSubjectPrincipal | ISubject<T>;

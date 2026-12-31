@@ -10,30 +10,37 @@ const makePayload = () => ({
   password_reset_required: false,
   preferences: {
     email: { news: true, newPost: false },
-    sms: { newComment: true }
+    sms: { newComment: true },
   },
-  posts: [{
-    id: 1,
-    title: 'RBAC',
-    content: 'Lorem ipsum',
-    comments: [{
-      user_id: 3,
-      content: 'Super cool'
-    }, {
-      user_id: 18,
-      content: 'Ugh?'
-    }, {
-      user_id: 13
-    }],
-    self_comment: 'Do not disclose',
-    rating: '**'
-  }, {
-    id: 2,
-    title: 'ABAC',
-    content: 'Lorem ipsum',
-    rating: '***',
-    tags: ['acl', 'abac']
-  }]
+  posts: [
+    {
+      id: 1,
+      title: 'RBAC',
+      content: 'Lorem ipsum',
+      comments: [
+        {
+          user_id: 3,
+          content: 'Super cool',
+        },
+        {
+          user_id: 18,
+          content: 'Ugh?',
+        },
+        {
+          user_id: 13,
+        },
+      ],
+      self_comment: 'Do not disclose',
+      rating: '**',
+    },
+    {
+      id: 2,
+      title: 'ABAC',
+      content: 'Lorem ipsum',
+      rating: '***',
+      tags: ['acl', 'abac'],
+    },
+  ],
 });
 
 describe('AttributesUtil', () => {
@@ -48,14 +55,24 @@ describe('AttributesUtil', () => {
       expect(Keys.getValues(makePayload(), 'preferences.foo.bar')).toStrictEqual([undefined]);
     });
     it('should return array values', () => {
-      expect(Keys.getValues(makePayload(), 'posts.[].comments.[].content')).toStrictEqual(['Super cool', 'Ugh?', undefined, undefined]);
+      expect(Keys.getValues(makePayload(), 'posts.[].comments.[].content')).toStrictEqual([
+        'Super cool',
+        'Ugh?',
+        undefined,
+        undefined,
+      ]);
     });
     it('should return primitive array values', () => {
       expect(Keys.getValues(makePayload(), 'posts.[].tags.[]')).toStrictEqual([undefined, 'acl', 'abac']);
     });
     it('should retrieve values from an array', () => {
       const payload = makePayload();
-      expect(Keys.getValues([payload.posts[0], makePayload().posts[1]], 'comments.[].content')).toStrictEqual(['Super cool', 'Ugh?', undefined, undefined]);
+      expect(Keys.getValues([payload.posts[0], makePayload().posts[1]], 'comments.[].content')).toStrictEqual([
+        'Super cool',
+        'Ugh?',
+        undefined,
+        undefined,
+      ]);
     });
   });
   describe('#filter()', () => {
@@ -78,28 +95,35 @@ describe('AttributesUtil', () => {
     it('should keep full array', () => {
       const filtered = Keys.filter(makePayload(), 'posts');
       expect(filtered).toStrictEqual({
-        posts: [{
-          id: 1,
-          title: 'RBAC',
-          content: 'Lorem ipsum',
-          comments: [{
-            user_id: 3,
-            content: 'Super cool'
-          }, {
-            user_id: 18,
-            content: 'Ugh?'
-          }, {
-            user_id: 13
-          }],
-          self_comment: 'Do not disclose',
-          rating: '**'
-        }, {
-          id: 2,
-          title: 'ABAC',
-          content: 'Lorem ipsum',
-          rating: '***',
-          tags: ['acl', 'abac']
-        }]
+        posts: [
+          {
+            id: 1,
+            title: 'RBAC',
+            content: 'Lorem ipsum',
+            comments: [
+              {
+                user_id: 3,
+                content: 'Super cool',
+              },
+              {
+                user_id: 18,
+                content: 'Ugh?',
+              },
+              {
+                user_id: 13,
+              },
+            ],
+            self_comment: 'Do not disclose',
+            rating: '**',
+          },
+          {
+            id: 2,
+            title: 'ABAC',
+            content: 'Lorem ipsum',
+            rating: '***',
+            tags: ['acl', 'abac'],
+          },
+        ],
       });
     });
     it('should keep all but negated', () => {
@@ -110,7 +134,7 @@ describe('AttributesUtil', () => {
         last_name: 'Doe',
         password_reset_required: false,
         preferences: {
-          sms: { newComment: true }
+          sms: { newComment: true },
         },
       });
     });
@@ -118,7 +142,10 @@ describe('AttributesUtil', () => {
       expect(Keys.filter(makePayload(), ['password'])).toStrictEqual({ password: 'p@ssw0rd' });
     });
     it('should mismatch similar properties', () => {
-      expect(Keys.filter(makePayload(), ['password*'])).toStrictEqual({ password: 'p@ssw0rd', password_reset_required: false });
+      expect(Keys.filter(makePayload(), ['password*'])).toStrictEqual({
+        password: 'p@ssw0rd',
+        password_reset_required: false,
+      });
     });
     it('should keep nothing', () => {
       const filtered = Keys.filter(makePayload(), []);
@@ -130,11 +157,17 @@ describe('AttributesUtil', () => {
       expect(filtered).toStrictEqual(payload);
     });
     it('should filter an array', () => {
-      const data = [{ foo: 'foo', bar: 'bar' }, { foo: 'bar', bar: 'foo' }];
+      const data = [
+        { foo: 'foo', bar: 'bar' },
+        { foo: 'bar', bar: 'foo' },
+      ];
       expect(Keys.filter(data, 'foo')).toStrictEqual([{ foo: 'foo' }, { foo: 'bar' }]);
     });
     it('should return an array with empty objects', () => {
-      const data = [{ foo: 'foo', bar: 'bar' }, { foo: 'bar', bar: 'foo' }];
+      const data = [
+        { foo: 'foo', bar: 'bar' },
+        { foo: 'bar', bar: 'foo' },
+      ];
       expect(Keys.filter(data, [])).toStrictEqual([{}, {}]);
     });
     it('should keep nested properties', () => {
@@ -142,8 +175,8 @@ describe('AttributesUtil', () => {
       expect(filtered).toStrictEqual({
         preferences: {
           email: { news: true, newPost: false },
-          sms: { newComment: true }
-        }
+          sms: { newComment: true },
+        },
       });
     });
     it('should throw if pattern starts with a wild card', () => {

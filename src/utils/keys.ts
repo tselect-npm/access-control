@@ -1,14 +1,18 @@
-import { makeArray } from './make-array';
 import Lodash from 'lodash';
 import { BANG } from '../constants/bang';
 import { PROPERTY_SEPARATOR } from '../constants/property-separator';
 import { UNWIND } from '../constants/unwind';
 import { WILD_CARD } from '../constants/wild-card';
-import { TWildCard } from '../types/wild-card';
+import type { TWildCard } from '../types/wild-card';
+import { makeArray } from './make-array';
 
+/** The objects Keys walks: arbitrary JSON-like data, indexed by whatever path segment comes next. */
+// biome-ignore lint/suspicious/noExplicitAny: values are read and written back without being inspected
+type TRecord = Record<string, any>;
+
+// biome-ignore lint/complexity/noStaticOnlyClass: published API (`Keys.filter`, `Keys.list`, …); making it a module of functions would break every consumer
 export abstract class Keys {
-
-  private static remove(obj: Record<string, any>, pattern: string) {
+  private static remove(obj: TRecord, pattern: string) {
     if (!pattern) {
       return obj;
     }
@@ -17,7 +21,7 @@ export abstract class Keys {
     const count = parts.length;
     const leadingPart = parts[0];
     const nextPart = parts[1];
-    const isNextPartUnwind = this.isUnwind(nextPart);
+    const isNextPartUnwind = Keys.isUnwind(nextPart);
     const isLast = isNextPartUnwind ? count === 2 : count === 1;
 
     if (isLast) {
@@ -28,8 +32,8 @@ export abstract class Keys {
     if (isNextPartUnwind) {
       if (Array.isArray(obj[leadingPart])) {
         let emptied = 0;
-        obj[leadingPart].forEach((element: any) => {
-          this.remove(element, parts.slice(2).join(PROPERTY_SEPARATOR));
+        obj[leadingPart].forEach((element: TRecord) => {
+          Keys.remove(element, parts.slice(2).join(PROPERTY_SEPARATOR));
           if (Lodash.isEmpty(element)) {
             emptied++;
           }
@@ -45,7 +49,7 @@ export abstract class Keys {
     }
 
     if (Lodash.isPlainObject(obj[leadingPart])) {
-      this.remove(obj[leadingPart], parts.slice(1).join(PROPERTY_SEPARATOR));
+      Keys.remove(obj[leadingPart], parts.slice(1).join(PROPERTY_SEPARATOR));
       if (Lodash.isEmpty(obj[leadingPart])) {
         delete obj[leadingPart];
       }
@@ -58,15 +62,13 @@ export abstract class Keys {
   }
 
   private static isInvalidPattern(pattern: string) {
-    this.unNegate(pattern);
+    Keys.unNegate(pattern);
 
-    if (this.isWildCard(pattern)) {
+    if (Keys.isWildCard(pattern)) {
       return false;
     }
 
-    return pattern.startsWith(WILD_CARD) ||
-      pattern.startsWith(UNWIND) ||
-      pattern.startsWith(PROPERTY_SEPARATOR);
+    return pattern.startsWith(WILD_CARD) || pattern.startsWith(UNWIND) || pattern.startsWith(PROPERTY_SEPARATOR);
   }
 
   private static isNegated(pattern: string) {
@@ -74,7 +76,7 @@ export abstract class Keys {
   }
 
   private static unNegate(pattern: string) {
-    if (this.isNegated(pattern)) {
+    if (Keys.isNegated(pattern)) {
       return pattern.slice(1);
     }
     return pattern;
@@ -89,63 +91,81 @@ export abstract class Keys {
   }
 
   private static escapeForRegExp(str: string): string {
-    return str
-      .replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&')
-      .replace(/\\\*$/, '\.*'); // Trailing wild card accepts anything
+    return str.replace(/[-/\\^$*+?.()|[\]{}]/g, '\\$&').replace(/\\\*$/, '.*'); // Trailing wild card accepts anything
   }
 
   private static toPath(parts: string[], prefix = '') {
-    return this.prefix(parts.join(PROPERTY_SEPARATOR), prefix);
+    return Keys.prefix(parts.join(PROPERTY_SEPARATOR), prefix);
   }
 
   private static prefix(path: string, prefix: string) {
     return prefix ? prefix + PROPERTY_SEPARATOR + path : path;
   }
-  public static getValues<T = any>(data: {} | any[], path: string): T[] {
+  // biome-ignore lint/suspicious/noExplicitAny: published default; callers read the values without narrowing
+  public static getValues<T = any>(data: unknown, path: string): T[] {
     if (Array.isArray(data)) {
-      return Lodash.flattenDeep(data.map(element => this.getValues(element, path)));
+      return Lodash.flattenDeep(data.map((element) => Keys.getValues<T>(element, path))) as T[];
     }
 
     const parts = path.split(PROPERTY_SEPARATOR);
     const leadingPart = parts[0];
     const nextPart = parts[1];
-    const isNextUnwind = this.isUnwind(nextPart);
+    const isNextUnwind = Keys.isUnwind(nextPart);
     const isLast = isNextUnwind ? parts.length === 2 : parts.length === 1;
 
     if (Lodash.isNil(data)) {
-      return [undefined] as any;
+      return [undefined] as T[];
     }
 
-    const record = data as Record<string, any>;
+    const record = data as TRecord;
 
     if (isLast) {
-      return Lodash.flattenDeep([record[leadingPart]]);
+      return Lodash.flattenDeep([record[leadingPart]]) as T[];
     }
 
     if (isNextUnwind) {
       if (Array.isArray(record[leadingPart])) {
-        return Lodash.flattenDeep(record[leadingPart].map((element: any) => {
-          return this.getValues(element, parts.slice(2).join(PROPERTY_SEPARATOR));
-        }));
+        return Lodash.flattenDeep(
+          record[leadingPart].map((element: unknown) => {
+            return Keys.getValues<T>(element, parts.slice(2).join(PROPERTY_SEPARATOR));
+          }),
+        ) as T[];
       } else {
-        return [undefined] as any;
+        return [undefined] as T[];
       }
     } else {
-      return this.getValues(record[leadingPart], parts.slice(1).join(PROPERTY_SEPARATOR));
+      return Keys.getValues<T>(record[leadingPart], parts.slice(1).join(PROPERTY_SEPARATOR));
     }
   }
 
   public static filter<T extends {}>(data: T, matchingPatterns: TWildCard | [TWildCard], allowMutateData?: boolean): T;
-  public static filter<T extends {}>(data: T[], matchingPatterns: TWildCard | [TWildCard], allowMutateData?: boolean): T[];
-  public static filter<T extends {}>(data: T[], matchingPatterns: string | string[], allowMutateData?: boolean): Partial<T>[];
-  public static filter<T extends {}>(data: T, matchingPatterns: string | string[], allowMutateData?: boolean): Partial<T>;
-  public static filter<T extends ({} | {}[])>(data: T|T[], matchingPatterns: string | string[], allowMutateData= false): Partial<T> | Partial<T>[] {
-    if (this.isWildCard(matchingPatterns)) {
+  public static filter<T extends {}>(
+    data: T[],
+    matchingPatterns: TWildCard | [TWildCard],
+    allowMutateData?: boolean,
+  ): T[];
+  public static filter<T extends {}>(
+    data: T[],
+    matchingPatterns: string | string[],
+    allowMutateData?: boolean,
+  ): Partial<T>[];
+  public static filter<T extends {}>(
+    data: T,
+    matchingPatterns: string | string[],
+    allowMutateData?: boolean,
+  ): Partial<T>;
+  // biome-ignore lint/complexity/noBannedTypes: published constraint; `{}` admits primitives, which filter returns unchanged
+  public static filter<T extends {} | {}[]>(
+    data: T | T[],
+    matchingPatterns: string | string[],
+    allowMutateData = false,
+  ): Partial<T> | Partial<T>[] {
+    if (Keys.isWildCard(matchingPatterns)) {
       return allowMutateData ? data : Lodash.cloneDeep(data);
     }
 
     if (Array.isArray(data)) {
-      return data.map(element => this.filter(element, matchingPatterns)) as T;
+      return data.map((element) => Keys.filter(element, matchingPatterns)) as T;
     }
 
     matchingPatterns = makeArray(matchingPatterns);
@@ -159,16 +179,16 @@ export abstract class Keys {
     let isBlackList = true;
 
     const registerPattern = (pattern: string) => {
-      if (this.isInvalidPattern(pattern)) {
+      if (Keys.isInvalidPattern(pattern)) {
         throw new Error(`Invalid pattern: "${pattern}".`);
       }
       patterns.push(pattern);
     };
 
     for (const pattern of matchingPatterns) {
-      if (this.isNegated(pattern)) {
+      if (Keys.isNegated(pattern)) {
         someNegated = true;
-        registerPattern(this.unNegate(pattern));
+        registerPattern(Keys.unNegate(pattern));
       } else {
         isBlackList = false;
         registerPattern(pattern);
@@ -184,13 +204,13 @@ export abstract class Keys {
     }
 
     const result = allowMutateData ? data : Lodash.cloneDeep(data);
-    const objKeys = this.list(data);
+    const objKeys = Keys.list(data);
 
     for (const key of objKeys) {
       let shouldRemove = true;
 
       for (const pattern of patterns) {
-        if (this.implies(pattern, key)) {
+        if (Keys.implies(pattern, key)) {
           shouldRemove = isBlackList;
           break;
         } else if (isBlackList) {
@@ -199,51 +219,52 @@ export abstract class Keys {
       }
 
       if (shouldRemove) {
-        this.remove(result as Record<string, any>, key);
+        Keys.remove(result as TRecord, key);
       }
     }
 
     return result;
   }
 
+  // biome-ignore lint/complexity/noBannedTypes: published signature; any non-nullish value can be listed
   public static list(obj: {}, prefix = ''): string[] {
     const result: string[] = [];
-    const record = obj as Record<string, any>;
+    const record = obj as TRecord;
 
     for (const key of Object.getOwnPropertyNames(obj)) {
       const objValue = record[key];
 
       if (Array.isArray(objValue)) {
         if (Lodash.isPlainObject(record[key][0])) {
-          const allKeys: Set<string> = record[key].reduce((set: Set<string>, element: {}) => {
-            const elementKeys = this.list(element);
+          const allKeys: Set<string> = record[key].reduce((set: Set<string>, element: object) => {
+            const elementKeys = Keys.list(element);
             for (const elementKey of elementKeys) {
               set.add(elementKey);
             }
             return set;
           }, new Set());
           for (const subKey of Array.from(allKeys)) {
-            result.push(this.toPath([key, UNWIND, subKey], prefix));
+            result.push(Keys.toPath([key, UNWIND, subKey], prefix));
           }
         } else {
-          result.push(this.toPath([key, UNWIND], prefix));
+          result.push(Keys.toPath([key, UNWIND], prefix));
         }
 
         continue;
       }
 
       if (Lodash.isPlainObject(objValue)) {
-        result.push(...this.list(record[key], this.toPath([key], prefix)));
+        result.push(...Keys.list(record[key], Keys.toPath([key], prefix)));
         continue;
       }
 
-      result.push(this.toPath([key], prefix));
+      result.push(Keys.toPath([key], prefix));
     }
     return result;
   }
 
   public static implies(pattern: string, key: string) {
-    const reg = new RegExp('^' + this.escapeForRegExp(pattern) + (pattern.endsWith(WILD_CARD) ? '' : '(\\..+)?$'));
-    return this.isWildCard(pattern) || !!reg.exec(key);
+    const reg = new RegExp(`^${Keys.escapeForRegExp(pattern)}${pattern.endsWith(WILD_CARD) ? '' : '(\\..+)?$'}`);
+    return Keys.isWildCard(pattern) || !!reg.exec(key);
   }
 }

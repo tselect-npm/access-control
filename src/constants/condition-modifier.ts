@@ -4,5 +4,5 @@ export enum ConditionModifier {
   SIMPLE_VALUE = 'simpleValue',
   FOR_ALL_VALUES_IF_EXISTS = 'forAllValuesIfExists',
   FOR_ANY_VALUE_IF_EXISTS = 'forAnyValueIfExists',
-  SIMPLE_VALUE_IF_EXISTS = 'simpleValueIfExists'
+  SIMPLE_VALUE_IF_EXISTS = 'simpleValueIfExists',
 }

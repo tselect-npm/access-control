@@ -1,4 +1,8 @@
-import { TConditionOperatorHandler } from './condition-operator-handler';
-import { TConditionValue } from './condition-value';
+import type { TConditionOperatorHandler } from './condition-operator-handler';
+import type { TConditionValue } from './condition-value';
 
-export type TConditionModifierHandler = (handler: TConditionOperatorHandler, conditionValues: TConditionValue[], environmentValue: any) => boolean;
+export type TConditionModifierHandler = (
+  handler: TConditionOperatorHandler,
+  conditionValues: TConditionValue[],
+  environmentValues: unknown[],
+) => boolean;

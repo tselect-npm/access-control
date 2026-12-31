@@ -1,4 +1,4 @@
-import { TEnvironment } from '../types/environment';
+import type { TEnvironment } from '../types/environment';
 import { Keys } from './keys';
 import { makeArray } from './make-array';
 

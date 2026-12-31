@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { Subject, AccessControl, MemoryStore, Access } from '../../src';
+import { Access, AccessControl, MemoryStore, Subject } from '../../src';
 
 describe('AccessControl', () => {
   class TestSubject extends Subject<{ id: number }> {
-    getPrincipal() { return this.get('id'); }
+    getPrincipal() {
+      return this.get('id');
+    }
   }
 
   const store = new MemoryStore();

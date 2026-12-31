@@ -1,8 +1,10 @@
 import Lodash from 'lodash';
-import { ISubject } from '../interfaces/subject';
-import { TSubjectOrPrincipal } from '../types/subject-or-principal';
-import { TSubjectPrincipal } from '../types/subject-principal';
+import type { ISubject } from '../interfaces/subject';
+import type { TSubjectOrPrincipal } from '../types/subject-or-principal';
+import type { TSubjectPrincipal } from '../types/subject-principal';
 
 export function toSubjectPrincipal(subjectOrPrincipal: TSubjectOrPrincipal): TSubjectPrincipal {
-  return Lodash.isObject(subjectOrPrincipal) ? (<ISubject<any>>subjectOrPrincipal).getPrincipal() : <TSubjectPrincipal>subjectOrPrincipal;
+  return Lodash.isObject(subjectOrPrincipal)
+    ? (subjectOrPrincipal as ISubject<object>).getPrincipal()
+    : (subjectOrPrincipal as TSubjectPrincipal);
 }

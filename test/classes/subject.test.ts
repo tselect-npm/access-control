@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { Subject } from '../../src'
+import { Subject } from '../../src';
 
-class TestSubject extends Subject<{ id: number, name: string }> {
-  getPrincipal() { return this.get('id'); }
+class TestSubject extends Subject<{ id: number; name: string }> {
+  getPrincipal() {
+    return this.get('id');
+  }
 }
 
 describe('Subject', () => {

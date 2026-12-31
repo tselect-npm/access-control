@@ -1,18 +1,23 @@
 import { describe, expect, it } from 'vitest';
 
 import { Access } from '../../src';
-import { TPermission } from '../../src/types/permission';
-import { PermissionEffect } from '../../src/constants/permission-effect';
-import { DecisionCode } from '../../src/constants/decision-code';
-import { TAccessJournalEntry } from '../../src/types/access-journal';
 import { ConditionEvaluationResultCode } from '../../src/constants/condition-evaluation-result-code';
-import { TAccessJSON } from '../../src/types/access-json';
+import { DecisionCode } from '../../src/constants/decision-code';
+import { PermissionEffect } from '../../src/constants/permission-effect';
+import type { TAccessJournalEntry } from '../../src/types/access-journal';
+import type { TAccessJSON } from '../../src/types/access-json';
+import type { TPermission } from '../../src/types/permission';
 
 describe('Access', () => {
   describe('#getConsideredPermissions()', () => {
     it('should return considered permissions', () => {
       const permission: TPermission = { id: 'perm', effect: PermissionEffect.DENY, resource: '*', action: '*' };
-      const access = new Access({ consideredPermissions: [permission], environment: {}, resource: 'foo', action: 'bar' });
+      const access = new Access({
+        consideredPermissions: [permission],
+        environment: {},
+        resource: 'foo',
+        action: 'bar',
+      });
       expect(access.getConsideredPermissions()).toStrictEqual([permission]);
     });
   });
@@ -25,7 +30,12 @@ describe('Access', () => {
   describe('#allow()', () => {
     it('should allow access', () => {
       const permission: TPermission = { id: 'perm', effect: PermissionEffect.ALLOW, resource: '*', action: '*' };
-      const access = new Access({ consideredPermissions: [permission], environment: {}, resource: 'foo', action: 'bar' });
+      const access = new Access({
+        consideredPermissions: [permission],
+        environment: {},
+        resource: 'foo',
+        action: 'bar',
+      });
       access.allow(permission);
       expect(access.isAllowed()).toBe(true);
       expect(access.isDenied()).toBe(false);
@@ -37,7 +47,12 @@ describe('Access', () => {
   describe('#deny()', () => {
     it('should deny access', () => {
       const permission: TPermission = { id: 'perm', effect: PermissionEffect.DENY, resource: '*', action: '*' };
-      const access = new Access({ consideredPermissions: [permission], environment: {}, resource: 'foo', action: 'bar' });
+      const access = new Access({
+        consideredPermissions: [permission],
+        environment: {},
+        resource: 'foo',
+        action: 'bar',
+      });
       access.deny(DecisionCode.EXPLICITLY_DENIED, permission);
       expect(access.isAllowed()).toBe(false);
       expect(access.isDenied()).toBe(true);
@@ -47,7 +62,12 @@ describe('Access', () => {
     });
     it('should reset decisive permission', () => {
       const permission: TPermission = { id: 'perm', effect: PermissionEffect.DENY, resource: '*', action: '*' };
-      const access = new Access({ consideredPermissions: [permission], environment: {}, resource: 'foo', action: 'bar' });
+      const access = new Access({
+        consideredPermissions: [permission],
+        environment: {},
+        resource: 'foo',
+        action: 'bar',
+      });
       access.deny(DecisionCode.EXPLICITLY_DENIED, permission);
       access.deny(DecisionCode.NO_EXPLICIT_ALLOW_PERMISSION_FOUND);
       expect(access.getDecisivePermission()).toBe(null);
@@ -56,15 +76,20 @@ describe('Access', () => {
   describe('#logJournalEntry()', () => {
     it('should add an entry to the journal', () => {
       const permission: TPermission = { id: 'perm', effect: PermissionEffect.DENY, resource: '*', action: '*' };
-      const access = new Access({ consideredPermissions: [permission], environment: {}, resource: 'foo', action: 'bar' });
+      const access = new Access({
+        consideredPermissions: [permission],
+        environment: {},
+        resource: 'foo',
+        action: 'bar',
+      });
       const entry: TAccessJournalEntry = {
         permissionId: permission.id,
         conditionEvaluation: {
           succeeded: true,
           resultCode: ConditionEvaluationResultCode.SUCCESS,
           errorDetails: null,
-          errorCode: null
-        }
+          errorCode: null,
+        },
       };
       access.logJournalEntry(entry);
       expect(access.getJournal()).toBeInstanceOf(Array);
@@ -75,19 +100,35 @@ describe('Access', () => {
   describe('#toJSON()', () => {
     it('should return a JSON representation', () => {
       const permission: TPermission = { id: 'perm', effect: PermissionEffect.DENY, resource: '*', action: '*' };
-      const access = new Access({ consideredPermissions: [permission], environment: {}, resource: 'foo', action: 'bar' });
+      const access = new Access({
+        consideredPermissions: [permission],
+        environment: {},
+        resource: 'foo',
+        action: 'bar',
+      });
       const entry: TAccessJournalEntry = {
         permissionId: permission.id,
         conditionEvaluation: {
           succeeded: true,
           resultCode: ConditionEvaluationResultCode.SUCCESS,
           errorDetails: null,
-          errorCode: null
-        }
+          errorCode: null,
+        },
       };
       access.logJournalEntry(entry);
       const json = access.toJSON();
-      expect(Object.keys(json).sort()).toStrictEqual(['allowed', 'decisionCode', 'decisivePermission', 'environment', 'consideredPermissions', 'journal', 'resource', 'action'].sort());
+      expect(Object.keys(json).sort()).toStrictEqual(
+        [
+          'allowed',
+          'decisionCode',
+          'decisivePermission',
+          'environment',
+          'consideredPermissions',
+          'journal',
+          'resource',
+          'action',
+        ].sort(),
+      );
       expect(json.journal).toBeInstanceOf(Array);
       expect(json.journal).toHaveLength(1);
       expect(json.consideredPermissions).toBeInstanceOf(Array);
@@ -105,15 +146,17 @@ describe('Access', () => {
         decisivePermission: permission,
         consideredPermissions: [permission],
         environment: {},
-        journal: [{
-          permissionId: permission.id,
-          conditionEvaluation: {
-            succeeded: true,
-            resultCode: ConditionEvaluationResultCode.SUCCESS,
-            errorDetails: null,
-            errorCode: null
-          }
-        }]
+        journal: [
+          {
+            permissionId: permission.id,
+            conditionEvaluation: {
+              succeeded: true,
+              resultCode: ConditionEvaluationResultCode.SUCCESS,
+              errorDetails: null,
+              errorCode: null,
+            },
+          },
+        ],
       };
       const access = Access.fromJSON(json);
       expect(access.isAllowed()).toBe(true);
