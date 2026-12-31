@@ -6,6 +6,9 @@
   "license": "MIT",
   "main": "dist/index.js",
   "typings": "dist/index.d.ts",
+  "files": [
+    "dist"
+  ],
   "repository": {
     "type": "git",
     "url": "git+https://github.com/tselect-npm/access-control.git"
@@ -21,7 +24,7 @@
     "fix": "tslint --fix --project ./",
     "compile": "tsc",
     "build": "rm -rf dist && mkdir dist && tsc --noEmit false",
-    "prepare": "tsc",
+    "prepare": "npm run build",
     "prepublishOnly": "npm run lint && npm run cov && npm run build"
   },
   "keywords": [
