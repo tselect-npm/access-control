@@ -20,5 +20,5 @@ export enum ConditionOperator {
   DATE_GREATER_THAN = 'dateGreaterThan',
   DATE_GREATER_THAN_EQUALS = 'dateGreaterThanEquals',
   DATE_LOWER_THAN = 'dateLowerThan',
-  DATE_LOWER_THAN_EQUALS = 'dateLowerThanEquals'
+  DATE_LOWER_THAN_EQUALS = 'dateLowerThanEquals',
 }

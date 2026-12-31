@@ -1,21 +1,34 @@
-# AccessControl
+# @tselect/access-control
 
 [![npm](https://img.shields.io/npm/v/@tselect/access-control.svg?style=flat-square)](https://www.npmjs.com/package/@tselect/access-control)
- [![npm](https://img.shields.io/npm/dm/@tselect/access-control.svg?style=flat-square)](https://www.npmjs.com/package/@tselect/access-control)
-[![npm](https://img.shields.io/npm/l/@tselect/access-control.svg?style=flat-square)](https://www.npmjs.com/package/@tselect/access-control)
+[![npm](https://img.shields.io/npm/dm/@tselect/access-control.svg?style=flat-square)](https://www.npmjs.com/package/@tselect/access-control)
+[![CI](https://img.shields.io/github/actions/workflow/status/tselect-npm/access-control/ci.yml?branch=main&style=flat-square)](https://github.com/tselect-npm/access-control/actions/workflows/ci.yml)
+[![coverage](https://img.shields.io/coverallsCoverage/github/tselect-npm/access-control?branch=main&style=flat-square)](https://coveralls.io/github/tselect-npm/access-control?branch=main)
+[![license](https://img.shields.io/npm/l/@tselect/access-control.svg?style=flat-square)](./LICENSE)
 
-Simple, flexible and reliable [RBAC](https://en.wikipedia.org/wiki/Role-based_access_control) / [ABAC](https://en.wikipedia.org/wiki/Attribute-based_access_control) access control for NodeJS and Typescript.
+Simple, flexible and reliable [RBAC](https://en.wikipedia.org/wiki/Role-based_access_control) / [ABAC](https://en.wikipedia.org/wiki/Attribute-based_access_control) access control for Node.js and TypeScript.
+
+Permissions in the style of [AWS IAM](http://docs.aws.amazon.com/IAM/latest/UserGuide/introduction.html) policies — an effect, resources, actions and an optional condition over the request's attributes — assigned to roles, which are assigned to subjects. Also inspired by [Apache Shiro](https://shiro.apache.org/index.html) and [AccessControl](https://onury.io/accesscontrol/?content=guide). Ships both ESM and CommonJS builds, with TypeScript types for each.
+
+## Requirements
+
+**Node 22 or newer** (`engines.node` is `>=22`) — every line still receiving security support. Each release is tested on 22, 24 and 26; the declared floor is the lowest version CI actually runs, not a guess.
 
 ## Installation
 
-`npm i @tselect/access-control`
+```bash
+npm i @tselect/access-control
+```
 
-## Guide
+```bash
+pnpm add @tselect/access-control
+```
+
+## Usage
 
 ### Simple role based access control
 
 Many applications define a list of roles which are assigned to users and thus define what those users can or cannot do. This is called RBAC (Role Based Access Control) and is one of the most used access control mechanism. Below we'll take a look at how this can be implemented with TSelect's AccessControl.
-
 
 First, let's define some application context:
 
@@ -24,21 +37,21 @@ First, let's define some application context:
 // Note that TSelect's AccessControl doesn't require any specific role values nor the use of an enum. A role in TSelect's world is as simple as a string.
 export enum Role {
   CUSTOMER = 'customer',
-  ADMIN = 'admin'
+  ADMIN = 'admin',
 }
 
 // This interface describes the attributes of the "post" entity, which represents blog posts in our example application.
 export interface IPost {
-  id: integer;
+  id: number;
   title: string;
   content: string;
-  created_by: integer;
+  created_by: number;
   created_at: Date;
   updated_at: Date;
 }
 ```
 
-Next, we'll define a `Subject` class to hold our user's information and communicate with TSelect's AccessControl. A *subject* is just a fancy security term that defines a security view of an application user. Note that a subject does not have to represent a human being and could for example be a 3rd party system that connects to your application.
+Next, we'll define a `Subject` class to hold our user's information and communicate with TSelect's AccessControl. A _subject_ is just a fancy security term that defines a security view of an application user. Note that a subject does not have to represent a human being and could for example be a 3rd party system that connects to your application.
 
 For the sake of simplicity, we'll assume that all users are stored in the same database table and are uniquely identified by an `id` integer. We'll implement the abstract `getPrincipal()` method in order to let TSelect know what attribute to use as an identifier. A `principal` is another security term that defines an identifying attribute for an application user.
 
@@ -73,21 +86,25 @@ const accessControl = new AccessControl({ store });
 We're now ready to declare permissions:
 
 ```typescript
+import { PermissionEffect } from '@tselect/access-control';
+
 const customer = new UserSubject({ id: 1 });
 const admin = new UserSubject({ id: 2 });
 
 store
-  .addPermissionToRole(Role.CUSTOMER, { // Limited power for customers
+  .addPermissionToRole(Role.CUSTOMER, {
+    // Limited power for customers
     id: 'CustomerPostsPolicy',
-    effect: 'allow',
+    effect: PermissionEffect.ALLOW,
     resource: 'posts',
-    action: ['create', 'read']
+    action: ['create', 'read'],
   })
-  .addPermissionToRole(Role.ADMIN, { // Full power for admins
+  .addPermissionToRole(Role.ADMIN, {
+    // Full power for admins
     id: 'AdminPolicy',
-    effect: 'allow',
+    effect: PermissionEffect.ALLOW,
     resource: '*',
-    action: '*'
+    action: '*',
   })
   .addRoleToSubject(customer, Role.CUSTOMER)
   .addRoleToSubject(admin, Role.ADMIN);
@@ -105,43 +122,44 @@ await accessControl.can(admin, 'posts', 'delete'); // true
 
 ABAC (Attribute Based Access Control) provides an fine-grained control over which attributes a particular role is able to access. The following examples assume that you have already read the RBAC examples.
 
-Let's create some more specific permission:
+Let's create some more specific permissions, in a fresh store. Allow permissions add up: if the customer still had `CustomerPostsPolicy` from above, its unconditional `create` would authorize any body, whatever this condition says.
 
 ```typescript
 store
   .addPermissionToRole(Role.CUSTOMER, {
     id: 'CustomerCreatePostPolicy',
-    effect: 'allow',
+    effect: PermissionEffect.ALLOW,
     resource: 'posts',
     action: 'create',
     condition: {
       stringEquals: {
         forAllValues: {
-          bodyAttributes: ['title', 'content']
-        }
-      }
-    }
+          bodyAttributes: ['title', 'content'],
+        },
+      },
+    },
   })
   .addPermissionToRole(Role.ADMIN, {
     id: 'AdminPolicy',
-    effect: 'allow',
+    effect: PermissionEffect.ALLOW,
     resource: '*',
-    action: '*'
+    action: '*',
   });
 ```
 
 The `condition` part defines a set of rules used to evaluate whether or not the permission is applicable. Conditions are defined in a 3 levels object that can be described as follows:
+
 - operator (`stringEquals` in our case)
-    - modifier (`forAllValues` in our case)
-        - attributeName (`bodyAttributes` in our case)
+  - modifier (`forAllValues` in our case)
+    - attributeName (`bodyAttributes` in our case)
 
 An `operator` defines what type of data we're comparing and how to compare then. Example operators are `dateEquals`, `numberGreaterThan`, `bool`, `stringNotEquals`, ...
 A `modifier` defines the type of input data (single value vs. array) as well as how to interpret them. Example modifiers are `forAllValues`, `simpleValue`, `simpleValueIfExists`
-An `attributeName` defines an attribute that *may be* be present in the `environment`. Our example defines `bodyAttributes` which is meant to contain the attributes of the POST request's body.
+An `attributeName` defines an attribute that _may be_ be present in the `environment`. Our example defines `bodyAttributes` which is meant to contain the attributes of the POST request's body.
 
 For more about condition modifiers, see the next section.
 
-We are essentially saying that *for all values* in `bodyAttributes`, we expect to find an *equal string* in the provided condition values. Stated another way, we expect the body to only contain attributes that are listed in the condition values.
+We are essentially saying that _for all values_ in `bodyAttributes`, we expect to find an _equal string_ in the provided condition values. Stated another way, we expect the body to only contain attributes that are listed in the condition values.
 
 We'll be building a simple express POST endpoint that allows consumers to create blog posts. We'll assume that the request has been authenticated and the current user stored as `req.user`. We'll also assume that the request's body has already been validated and contains only valid values in regards to the data model.
 
@@ -327,7 +345,7 @@ const condition = {
 
 
 const ok = {
-  foo: 1 // This will pass because foo !== 1
+  foo: 1 // This will pass because foo !== 0
 };
 
 const nok = {
@@ -352,7 +370,7 @@ const condition = {
 
 
 const ok = {
-  foo: 1 // This will pass because foo > 1
+  foo: 1 // This will pass because foo > 0
 };
 
 const nok = {
@@ -381,7 +399,7 @@ const ok = {
 };
 
 const nok = {
-  foo: 101 // This won't pass because foo > 0
+  foo: 101 // This won't pass because foo > 100
 };
 
 const nok2 = {
@@ -413,7 +431,6 @@ const nok2 = {
   foo: undefined // This won't pass because foo is not a boolean
 }
 ```
-
 
 #### `null`
 
@@ -455,15 +472,15 @@ const condition = {
 
 
 const ok = {
-  foo: '2018-09-21T09:46:12.441Z' // This will pass because matches the contidion value
+  foo: '2018-09-21T09:46:12.441Z' // This will pass because matches the condition value
 };
 
 const ok2 = {
-  foo: new Date('2018-09-21T09:46:12.441Z') // This will pass because matches the contidion value
+  foo: new Date('2018-09-21T09:46:12.441Z') // This will pass because matches the condition value
 };
 
-const ok2 = {
-  foo: 1537523172441 // This will pass because matches the contidion value
+const ok3 = {
+  foo: 1537523172441 // This will pass because matches the condition value
 };
 
 const nok = {
@@ -488,19 +505,19 @@ const condition = {
 
 
 const ok = {
-  foo: '2017-09-21T09:46:12.441Z' // This will pass because is different from the contidion value
+  foo: '2017-09-21T09:46:12.441Z' // This will pass because is different from the condition value
 };
 
 const ok2 = {
-  foo: new Date('2017-09-21T09:46:12.441Z') // This will pass because is different from the contidion value
+  foo: new Date('2017-09-21T09:46:12.441Z') // This will pass because is different from the condition value
 };
 
-const ok2 = {
-  foo: 1437523172441 // This will pass because is different from the contidion value
+const ok3 = {
+  foo: 1437523172441 // This will pass because is different from the condition value
 };
 
 const nok = {
-  foo: '2017-09-21T09:46:12.441Z' // This won't pass because foo does matches the condition value
+  foo: '2018-09-21T09:46:12.441Z' // This won't pass because foo matches the condition value
 };
 
 const nok2 = {
@@ -563,6 +580,7 @@ const nok2 = {
 Condition modifiers are largely inspired by AWS IAM policies, with some minor additions (see https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_multi-value-conditions.html and https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_elements_condition_operators.html).
 
 We support 6 modifiers:
+
 - `simpleValue`
 - `simpleValueIfExists`
 - `forAllValues`
@@ -745,7 +763,7 @@ const nok2 = {
 };
 
 const nok3 = {
-  foo: [undefined] // This is equivalent to an empty array
+  foo: [undefined] // This won't pass because it is equivalent to an empty array
 };
 ```
 
@@ -756,39 +774,37 @@ TSelect provides us with a powerful way of defining variables as condition value
 Let's say that we want to expose an endpoint and allows our users to modify their information. We need to make sure that a given user can only modify their own information, and no one else's. A naive way of defining permissions would look like the following.
 
 ```typescript
-store
-  .addPermissionToRole(Role.CUSTOMER, {
-    id: 'CustomerUpdateInformationPolicy',
-    effect: 'allow',
-    resource: 'users',
-    action: 'update',
-    condition: {
-      numberEquals: {
-        simpleValue: {
-          id: '?????' // Here we would need to create one permission per user!
-        }
-      }
-    }
-  })
+store.addPermissionToRole(Role.CUSTOMER, {
+  id: 'CustomerUpdateInformationPolicy',
+  effect: PermissionEffect.ALLOW,
+  resource: 'users',
+  action: 'update',
+  condition: {
+    numberEquals: {
+      simpleValue: {
+        id: '?????', // Here we would need to create one permission per user!
+      },
+    },
+  },
+});
 ```
 
 Thanks to TSelect's variables, we have a more dynamic way of doing this.
 
 ```typescript
-store
-  .addPermissionToRole(Role.CUSTOMER, {
-    id: 'CustomerUpdateInformationPolicy',
-    effect: 'allow',
-    resource: 'users',
-    action: 'update',
-    condition: {
-      numberEquals: {
-        simpleValue: {
-          'params.id': '{{{subject.id}}}' // This will be evaluated at runtime
-        }
-      }
-    }
-  })
+store.addPermissionToRole(Role.CUSTOMER, {
+  id: 'CustomerUpdateInformationPolicy',
+  effect: PermissionEffect.ALLOW,
+  resource: 'users',
+  action: 'update',
+  condition: {
+    numberEquals: {
+      simpleValue: {
+        'params.id': '{{{subject.id}}}', // This will be evaluated at runtime
+      },
+    },
+  },
+});
 ```
 
 Now let's look at the endpoint itself.
@@ -799,8 +815,12 @@ app.patch('/users/:id', authenticate(), validatePatchBody(), async (req: Request
 
   const subject = new UserSubject(req.user);
 
-  // We're passing both the id and the subject to the environment
-  const isAllowed = await accessControl.can(subject, 'posts', 'create', { params: req.params, subject: subject.toJSON() });
+  // We're passing both the id and the subject to the environment.
+  // Route params are strings, and `numberEquals` only accepts numbers, so the id is cast first.
+  const isAllowed = await accessControl.can(subject, 'users', 'update', {
+    params: { id: Number(req.params.id) },
+    subject: { id: subject.get('id') },
+  });
 
   // An admin user will be allowed to update any user. The id and subject in the environment will not even be used since no condition is defined.
   // A customer, on the other side, will only be able to update their own user.
@@ -814,7 +834,6 @@ app.patch('/users/:id', authenticate(), validatePatchBody(), async (req: Request
 });
 ```
 
-
 ### Filtering returned attributes
 
 It is important to understand that access control validates a request and has therefore no influence over the response that you send to your consumers.
@@ -822,22 +841,22 @@ It is important to understand that access control validates a request and has th
 If you need to control which fields are exposed in the responses to your different consumers, one solution is to have them explicitly request the set of attributes that they want to see returned. If this is how your application behaves, then you can validate the attributes that a particular user is requesting using a permission that would look like this:
 
 ```typescript
-ac.addPermissionToRole(Role.CUSTOMER, {
+store.addPermissionToRole(Role.CUSTOMER, {
   id: 'CustomerReadPostPolicy',
-  effect: 'allow',
+  effect: PermissionEffect.ALLOW,
   resource: 'posts',
   action: 'read',
   condition: {
     stringEquals: {
       forAllValues: {
-        fields: ['id', 'title', 'content', 'created_by']
-      }
-    }
-  }
+        fields: ['id', 'title', 'content', 'created_by'],
+      },
+    },
+  },
 });
 ```
 
-In this condition, we are essentially saying that *for all values* in `fields`, we expect to find an *equal string* in the permission's values.
+In this condition, we are essentially saying that _for all values_ in `fields`, we expect to find an _equal string_ in the permission's values.
 
 ```typescript
 // We'll assume that the consumers make calls that look like "GET /posts?fields=id,title,content" where the `fields` query parameter defines the fields to be returned as a response.
@@ -862,12 +881,12 @@ app.get('/posts', authenticate(), async (req: Request, res: Response) => {
 However, in most applications, the consumer is not expected to provide the fields they want to see returned. TSelect provides you with a convenient way of dealing with this use case by introducing a special `returnedAttributes` property in the permission definition. With this knowledge, we can refactor the previous permission to this one:
 
 ```typescript
-ac.addPermissionToRole(Role.CUSTOMER, {
+store.addPermissionToRole(Role.CUSTOMER, {
   id: 'CustomerReadPostPolicy',
-  effect: 'allow',
+  effect: PermissionEffect.ALLOW,
   resource: 'posts',
   action: 'read',
-  returnedAttributes: ['id', 'title', 'content', 'created_by']
+  returnedAttributes: ['id', 'title', 'content', 'created_by'],
 });
 
 // We'll now assume that consumers make calls that look like "GET /posts".
@@ -904,8 +923,9 @@ app.get('/posts', authenticate(), async (req: Request, res: Response) => {
   if (access.isAllowed()) {
     const data = await postService.list();
 
-    // Keys.filter() accepts both objects and arrays
-    const payload = Keys.filter(data, access.getReturnedAttributes())
+    // Keys.filter() accepts both objects and arrays. It needs patterns, so fall back to [] (return nothing) when the
+    // decisive permission defines no returned attributes.
+    const payload = Keys.filter(data, access.getReturnedAttributes() || []);
 
     res.status(200).json(payload);
   } else {
@@ -924,11 +944,13 @@ By default, TSelect comes packaged with a `MemoryStore` which allows you to quic
 - `deletePermission()`: Delete a single permission
 - `replacePermission()`: Replaces a permission by ID
 - `addPermissionToRole()`: Assigns a permission to a role. If the permission does not exist yet, it will be created
+- `addPermissionsToRole()`: Assigns several permissions to a role
 - `removePermissionFromRole()`: Unassigns a permission from a role
 - `addRoleToSubject()`: Assigns a role to a subject
 - `removeRoleFromSubject()`: Unassigns a role from a subject
 - `getRolesForSubject()`: Lists roles assigned to a subject
 - `getPermissionsForRole()`: Lists permissions assigned to a role
+- `getPermissionsForRoles()`: Lists permissions assigned to any of several roles
 - `getPermissionsForSubject()`: Lists permissions assigned to a subject, that is, all permissions attached to the subject's roles
 - `createSubject()`: Creates/stores a subject
 - `deleteSubject()`: Deletes a subject
@@ -937,14 +959,13 @@ By default, TSelect comes packaged with a `MemoryStore` which allows you to quic
 - `getSubjects()`: Lists all subjects
 - `getSubjectByPrincipal()`: Retrieve a subject by principal
 
-
 #### Creating your own store by implementing the `IStore` interface
 
 While the `MemoryStore` is a convenient way to get started, you will maybe feel the need of storing your permissions in a more persistent storage at some point. A `store`, as required by the `AccessControl` constructor, is nothing more than an implementation of the `IStore` interface, which looks like this:
 
 ```typescript
 export interface IStore {
-  getPermissionsForSubject(subject: ISubject<{}>): TPermission[] | Promise<TPermission[]>;
+  getPermissionsForSubject(subject: ISubject<object>): TPermission[] | Promise<TPermission[]>;
 }
 ```
 
@@ -954,13 +975,14 @@ No matter how permissions are stored, TSelect expects a permission to look like 
 
 ```typescript
 type TPermission = {
-  id: string | number;              // A unique identifier for this permission
-  effect: 'allow' | 'deny';         // Whether this permission allows or denies access
-  resource: string | string[];      // Either a list or a single resource
-  action: string | string[]];       // Either a list or a single action
-  returnedAttributes?: string[];    // A list of attributes to return
+  id: string | number; // A unique identifier for this permission
+  effect: PermissionEffect; // Whether this permission allows or denies access: 'allow' or 'deny'
+  resource: string | string[]; // Either a list or a single resource
+  action: string | string[]; // Either a list or a single action
+  returnedAttributes?: string[] | '*'; // A list of attributes to return, or '*' for all of them
   condition?: TPermissionCondition; // A condition that defines whether or not the permission is applicable
-}
+  customData?: Object; // Anything else you want to read back from the access, see getCustomData()
+};
 ```
 
 #### Example store implementations
@@ -976,11 +998,11 @@ type TMongoPermission = {
   _id: string;
   effect: 'allow' | 'deny';
   resource: string | string[];
-  action: string | string[]];
+  action: string | string[];
   returnedAttributes?: string[];
   condition?: TPermissionCondition;
   roles: string[]; // Here we store the roles that get assigned the permission
-}
+};
 ```
 
 In our application, we probably already have a `users` collection, which maybe looks like this:
@@ -992,24 +1014,20 @@ type TUser = {
   first_name: string;
   last_name: string;
   roles: string[]; // Here we store the user's roles
-}
+};
 ```
 
 Then we can write a simple class to implement the `IStore` interface.
 
 ```typescript
-import { Db } from 'mongodb';
-import { IStore } from './interfaces/store';
-import { ISubject } from './interfaces/subject';
-import { TPermission } from './types/permission';
+import type { Db } from 'mongodb';
+import type { IStore, ISubject, TPermission } from '@tselect/access-control';
 
 // This should be defined somewhere else in your project.
-export interface IApplicationSubject extends ISubject<{ _id: string; }> {
+export interface IApplicationSubject extends ISubject<{ _id: string }> {}
 
-}
-
-// This is your custom permission schema.
-export type TApplicationPermission = TPermission & {
+// This is your custom permission schema: Mongo's `_id` stands in for TSelect's `id`.
+export type TApplicationPermission = Omit<TPermission, 'id'> & {
   _id: string;
   roles: string[];
 };
@@ -1024,31 +1042,35 @@ export class MongoStore implements IStore {
     this.db = db;
   }
 
-  public async getPermissionsForSubject(subject: IApplicationSubject): Promise<TApplicationPermission[]> {
+  public async getPermissionsForSubject(subject: IApplicationSubject): Promise<TPermission[]> {
     const userId = subject.get('_id');
 
     // First we find the user in order to get their roles.
-    const user = await this.db.collection('users').findOne<{ roles: string[] }>({
-      _id: userId
-    }, {
-      projection: { roles: 1 }
-    });
+    const user = await this.db.collection('users').findOne<{ roles: string[] }>(
+      {
+        _id: userId,
+      },
+      {
+        projection: { roles: 1 },
+      },
+    );
 
     if (!user) {
       throw new Error(`Unknown user: ${userId}.`);
     }
 
     // Then we find the permissions that correspond to those roles.
-    const permissionsCursor = await this.db.collection('permissions').find<TApplicationPermission>({
-      role: { in: user.roles }
-    });
+    const permissions = await this.db
+      .collection('permissions')
+      .find<TApplicationPermission>({
+        roles: { $in: user.roles },
+      })
+      .toArray();
 
-    // That's it!
-    return permissionsCursor.toArray();
+    // That's it! We only expose `_id` as the `id` TSelect identifies permissions by.
+    return permissions.map(({ _id, roles, ...permission }) => ({ ...permission, id: _id }));
   }
-
 }
-
 ```
 
 Then to use the store:
@@ -1064,11 +1086,6 @@ That's it! Now each time TSelect needs to know which permissions are associated 
 
 **Note**: We do not detail advanced methods to manage (create/update) your permissions as this is something you should control. If you're looking for inspiration though, have a look at the [MemoryStore](./src/classes/memory-store.ts).
 
-##### MySQL
-
-TODO
-
-
 ### Returned attributes in depth: pattern matching and the `Keys` utility
 
 The following examples apply to systems where the returned attributes are manually filtered using the `Keys.filter()` utility.
@@ -1079,7 +1096,7 @@ The examples below use a data structure that describes a blog post with various 
 
 ```typescript
 type BlogPost = {
-  id: number:
+  id: number;
   title: string;
   content: string;
   author: {
@@ -1087,7 +1104,7 @@ type BlogPost = {
     username: string;
     email: string;
     hobbies: string[];
-  },
+  };
   comments: {
     id: number;
     content: string;
@@ -1096,9 +1113,9 @@ type BlogPost = {
       username: string;
       email: string;
       hobbies: string[];
-    }
+    };
   }[];
-}
+};
 ```
 
 #### Whitelist approach
@@ -1126,7 +1143,7 @@ const permission: TPermission = {
     'comments.[].author.id',
     'comments.[].author.username',
     'comments.[].author.hobbies',
- ]
+  ],
 };
 ```
 
@@ -1142,16 +1159,13 @@ const permission: TPermission = {
   resource: 'blog-posts',
   action: 'get-item',
   effect: PermissionEffect.ALLOW,
-  returnedAttributes: [
-    '!comments.[].author.email',
-  ]
+  returnedAttributes: ['!comments.[].author.email'],
 };
 ```
 
 Magic!
 
-*Note:* It is not possible to combine the whitelist and blacklist approaches in a given `returnedAttributes` array
-
+_Note:_ It is not possible to combine the whitelist and blacklist approaches in a given `returnedAttributes` array
 
 #### The `*` (wild card) operator
 
@@ -1163,12 +1177,11 @@ const permission: TPermission = {
   resource: 'blog-posts',
   action: 'get-item',
   effect: PermissionEffect.ALLOW,
-  returnedAttributes: '*'
+  returnedAttributes: '*',
 };
 ```
 
 This basically means: return everything.
-
 
 We could also want to simplify part of the returned attributes by combining the whitelist approach and the wild cards. We could for example rewrite the initial example as such:
 
@@ -1188,20 +1201,19 @@ const permission: TPermission = {
     'comments.[].author.id',
     'comments.[].author.username',
     'comments.[].author.hobbies',
- ]
+  ],
 };
 ```
 
 Notice the `author.*` that basically says: returned everything in the nested `author` object. Note that this doesn't have any influence over the nested `author` objects in the `comments`, but exclusively at the root of the object.
 
-*Info:* When you use the blacklist approach, a `returnedAttributes` with a value of `['!comments.[].author.email']` is essentially equivalent to `['*', '!comments.[].author.email']`
+_Info:_ When you use the blacklist approach, a `returnedAttributes` with a value of `['!comments.[].author.email']` essentially means "`*`, except `comments.[].author.email`". Don't spell it `['*', '!comments.[].author.email']` though: `*` counts as a whitelist pattern, so `Keys.filter()` throws for mixing the two approaches.
 
 #### Arrays and the `[]` (unwind) operator
 
 You may have noticed the particular syntax for the `comments` array in the previous examples. This operator allows us to say "for each element in the array, apply the following pattern". It is particularly useful when dealing with lists of objects with no predefined length.
 
-When dealing with tuples though, each element in the array can be referenced by its index. Let's say, for example, that we only want users to receive the first comment from the `comments` array. We would write the permission as such:
-
+Array elements cannot be referenced by their index, though. `Keys.list()` reports every element of an array of objects under `[]` (`comments.[].id`, never `comments.0.id`), so an index pattern matches nothing:
 
 ```typescript
 const permission: TPermission = {
@@ -1214,21 +1226,75 @@ const permission: TPermission = {
     'title',
     'content',
     'author.*',
-    'comments.0.id',
-    'comments.0.content',
-    'comments.0.author.id',
-    'comments.0.author.username',
-    'comments.0.author.hobbies',
- ]
+    'comments.0.id', // Matches nothing: the whole `comments` array is filtered out
+  ],
 };
 ```
 
-This will ensure that only the first comment is returned.
+If you only want users to receive the first comment, trim the array before filtering, e.g. `Keys.filter({ ...post, comments: post.comments.slice(0, 1) }, returnedAttributes)`.
 
+## API
 
-## Inspirations
+Everything below is exported from the package root. Deep imports (`@tselect/access-control/dist/...`) are not supported.
 
-Special heads up to the following modules and their creators for the precious inspiration:
-- [Apache Shiro](https://shiro.apache.org/index.html)
-- [AWS IAM](http://docs.aws.amazon.com/IAM/latest/UserGuide/introduction.html)
-- [AccessControl](https://onury.io/accesscontrol/?content=guide)
+### `AccessControl`
+
+```typescript
+new AccessControl({ store, authorizer?, authorizerOptions? })
+```
+
+- `authorize(subject, resource, action, environment?): Promise<IAccess>` — the full decision.
+- `can(subject, resource, action, environment?): Promise<boolean>` — `authorize(...).isAllowed()`.
+
+`store` is any [`IStore`](#creating-your-own-store-by-implementing-the-istore-interface). `authorizerOptions` are passed to the default `AccessAuthorizer`; `authorizerOptions.conditionEvaluatorOptions` accepts a custom `conditionOperatorsHandlerManager` or `conditionModifierHandlerManager`.
+
+### `IAccess` / `Access`
+
+The decision returned by `authorize()`, typed as `IAccess`.
+
+- `isAllowed()` / `isDenied()`
+- `getDecisionCode(): DecisionCode` — why: explicitly allowed, explicitly denied, no relevant permission, only deny permissions matched and none applied, or every allow condition failed.
+- `getDecisivePermission(): TPermission | null` — the permission that decided: the one that applied, or the last allow permission when every allow condition failed; `null` when no permission matched.
+- `getReturnedAttributes()` / `getCustomData()` — read off the decisive permission.
+- `getConsideredPermissions(): TPermission[]` — every permission whose resource and action matched.
+- `getJournal(): TAccessJournal` — one entry per permission evaluated, with its condition evaluation. Deny permissions are evaluated first and evaluation stops at the decisive one, so it can be shorter than the considered permissions.
+- `getEnvironment()`
+- `toJSON()` / `Access.fromJSON(json)`
+- `getResource()` / `getAction()` — on the `Access` class only, not on `IAccess`.
+
+### `MemoryStore`
+
+An in-memory `IStore`; see [The default `MemoryStore`](#the-default-memorystore) for every method.
+
+### `Subject<T>`
+
+Abstract. Holds a subject's attributes (`get(key)`, `set(key, value)`); subclasses implement `getPrincipal()`.
+
+### `Keys`
+
+Attribute paths over plain objects and arrays, in the syntax `returnedAttributes` uses.
+
+- `Keys.list(obj): string[]` — every leaf path, arrays of objects unwound as `key.[].sub`.
+- `Keys.filter(data, patterns, allowMutateData = false)` — keep (or, with `!`, drop) the matching paths. Returns a deep copy unless `allowMutateData` is `true`.
+- `Keys.getValues(data, path): unknown[]` — every value at `path`, flattened.
+- `Keys.implies(pattern, key): boolean`
+
+### Lower-level classes
+
+`AccessAuthorizer`, `ConditionEvaluator`, `ConditionEvaluation`, `ConditionOperatorsManager` and `ConditionModifiersManager` are what `AccessControl` is built from. Subclass the two managers to add or change operators and modifiers.
+
+### Utilities
+
+`implies(left, right)` is true when `left` is `*` or equals `right`; `anyImplies(lefts, right)` when any of `lefts` implies `right`. They compare whole strings: `AccessAuthorizer` is what splits resources on `:` and applies them part by part. Also `isWildCard`, `blanksToWildCards`, `isIfExistsModifier` and `toSubjectPrincipal`.
+
+### Constants
+
+`PermissionEffect`, `DecisionCode`, `ConditionOperator`, `ConditionModifier`, `ConditionEvaluationErrorCode`, `ConditionEvaluationResultCode` (enums), and `WILD_CARD` (`*`), `UNWIND` (`[]`), `BANG` (`!`), `RESOURCE_PARTS_SEPARATOR` (`:`).
+
+### Types
+
+`IAccessControl`, `IAccess`, `IAccessAuthorizer`, `IStore`, `ISubject`, `IConditionEvaluator`, `IConditionEvaluation`, `IConditionOperatorsManager`, `IConditionModifiersManager`, `TPermission`, `TPermissionCondition`, `TPermissionConditionOperatorDescription`, `TPermissionOrId`, `TSubjectOrPrincipal`, `TResource`, `TAction`, `TEnvironment`, `TAccessJSON`, `TAccessJournal`, `TAccessJournalEntry`, `TAccessConstructorOptions`, `TAccessControlManagerConstructorOptions`.
+
+## License
+
+[MIT](./LICENSE)

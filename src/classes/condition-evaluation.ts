@@ -1,15 +1,15 @@
-import { ConditionEvaluationErrorCode } from '../constants/condition-evaluation-error-code';
+import type { ConditionEvaluationErrorCode } from '../constants/condition-evaluation-error-code';
 import { ConditionEvaluationResultCode } from '../constants/condition-evaluation-result-code';
-import { IConditionEvaluation } from '../interfaces/condition-evaluation';
-import {
-  TConditionEvaluationErrorDetails} from '../types/condition-evaluation-error-details';
-import {
+import type { IConditionEvaluation } from '../interfaces/condition-evaluation';
+import type {
+  TConditionEvaluationErrorDetails,
   TConditionEvaluationInvalidConditionValueErrorDetails,
   TConditionEvaluationInvalidEnvironmentValueErrorDetails,
-  TConditionEvaluationMalformedConditionErrorDetails, TConditionEvaluationUnknownModifierErrorDetails,
-  TConditionEvaluationUnknownOperatorErrorDetails
+  TConditionEvaluationMalformedConditionErrorDetails,
+  TConditionEvaluationUnknownModifierErrorDetails,
+  TConditionEvaluationUnknownOperatorErrorDetails,
 } from '../types/condition-evaluation-error-details';
-import { TConditionEvaluationJSON } from '../types/condition-evaluation-json';
+import type { TConditionEvaluationJSON } from '../types/condition-evaluation-json';
 
 export class ConditionEvaluation implements IConditionEvaluation {
   private resultCode: ConditionEvaluationResultCode;
@@ -50,11 +50,26 @@ export class ConditionEvaluation implements IConditionEvaluation {
     return this;
   }
 
-  public error(code: ConditionEvaluationErrorCode.MALFORMED_CONDITION, details: TConditionEvaluationMalformedConditionErrorDetails): this;
-  public error(code: ConditionEvaluationErrorCode.UNKNOWN_OPERATOR, details: TConditionEvaluationUnknownOperatorErrorDetails): this;
-  public error(code: ConditionEvaluationErrorCode.UNKNOWN_MODIFIER, details: TConditionEvaluationUnknownModifierErrorDetails): this;
-  public error(code: ConditionEvaluationErrorCode.INVALID_CONDITION_VALUE, details: TConditionEvaluationInvalidConditionValueErrorDetails): this;
-  public error(code: ConditionEvaluationErrorCode.INVALID_ENVIRONMENT_VALUE, details: TConditionEvaluationInvalidEnvironmentValueErrorDetails): this;
+  public error(
+    code: ConditionEvaluationErrorCode.MALFORMED_CONDITION,
+    details: TConditionEvaluationMalformedConditionErrorDetails,
+  ): this;
+  public error(
+    code: ConditionEvaluationErrorCode.UNKNOWN_OPERATOR,
+    details: TConditionEvaluationUnknownOperatorErrorDetails,
+  ): this;
+  public error(
+    code: ConditionEvaluationErrorCode.UNKNOWN_MODIFIER,
+    details: TConditionEvaluationUnknownModifierErrorDetails,
+  ): this;
+  public error(
+    code: ConditionEvaluationErrorCode.INVALID_CONDITION_VALUE,
+    details: TConditionEvaluationInvalidConditionValueErrorDetails,
+  ): this;
+  public error(
+    code: ConditionEvaluationErrorCode.INVALID_ENVIRONMENT_VALUE,
+    details: TConditionEvaluationInvalidEnvironmentValueErrorDetails,
+  ): this;
   public error(code: ConditionEvaluationErrorCode, details: TConditionEvaluationErrorDetails): this {
     this.resultCode = ConditionEvaluationResultCode.ERROR;
     this.errorCode = code;
@@ -79,7 +94,7 @@ export class ConditionEvaluation implements IConditionEvaluation {
       succeeded: this.succeeded(),
       resultCode: this.resultCode,
       errorCode: this.errorCode,
-      errorDetails: this.errorDetails
+      errorDetails: this.errorDetails,
     };
   }
 }

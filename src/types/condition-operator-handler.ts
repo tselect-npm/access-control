@@ -1,1 +1,1 @@
-export type TConditionOperatorHandler = (conditionValue: string, environmentValue: any) => boolean;
+export type TConditionOperatorHandler = (conditionValue: string, environmentValue: unknown) => boolean;

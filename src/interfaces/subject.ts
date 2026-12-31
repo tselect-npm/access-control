@@ -1,4 +1,4 @@
-import { TSubjectPrincipal } from '../types/subject-principal';
+import type { TSubjectPrincipal } from '../types/subject-principal';
 
 export interface ISubject<T extends object> {
   getPrincipal(): TSubjectPrincipal;

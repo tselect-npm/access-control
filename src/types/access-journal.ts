@@ -1,5 +1,5 @@
-import { TConditionEvaluationJSON } from './condition-evaluation-json';
-import { TPermissionId } from './permission-id';
+import type { TConditionEvaluationJSON } from './condition-evaluation-json';
+import type { TPermissionId } from './permission-id';
 
 export type TAccessJournalEntry = {
   permissionId: TPermissionId;

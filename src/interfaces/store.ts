@@ -1,6 +1,6 @@
-import { TPermission } from '../types/permission';
-import { ISubject } from './subject';
+import type { TPermission } from '../types/permission';
+import type { ISubject } from './subject';
 
 export interface IStore {
-  getPermissionsForSubject(subject: ISubject<{}>): TPermission[] | Promise<TPermission[]>;
+  getPermissionsForSubject(subject: ISubject<object>): TPermission[] | Promise<TPermission[]>;
 }

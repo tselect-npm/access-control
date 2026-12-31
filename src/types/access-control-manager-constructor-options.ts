@@ -1,6 +1,6 @@
-import { IAccessAuthorizer } from '../interfaces/access-authorizer';
-import { IStore } from '../interfaces/store';
-import { TAuthorizerConstructorOptions } from './authorizer-constructor-options';
+import type { IAccessAuthorizer } from '../interfaces/access-authorizer';
+import type { IStore } from '../interfaces/store';
+import type { TAuthorizerConstructorOptions } from './authorizer-constructor-options';
 
 export type TAccessControlManagerConstructorOptions = {
   store: IStore;

@@ -1,10 +1,10 @@
-import { DecisionCode } from '../constants/decision-code';
-import { TAccessJournal, TAccessJournalEntry } from '../types/access-journal';
-import { TAccessJSON } from '../types/access-json';
-import { TAttributeName } from '../types/attribute-name';
-import { TEnvironment } from '../types/environment';
-import { TPermission } from '../types/permission';
-import { TWildCard } from '../types/wild-card';
+import type { DecisionCode } from '../constants/decision-code';
+import type { TAccessJournal, TAccessJournalEntry } from '../types/access-journal';
+import type { TAccessJSON } from '../types/access-json';
+import type { TAttributeName } from '../types/attribute-name';
+import type { TEnvironment } from '../types/environment';
+import type { TPermission } from '../types/permission';
+import type { TWildCard } from '../types/wild-card';
 
 export interface IAccess {
   isAllowed(): boolean;
@@ -14,6 +14,7 @@ export interface IAccess {
   getEnvironment(): TEnvironment | null | undefined;
   getDecisivePermission(): TPermission | null;
   getReturnedAttributes(): TAttributeName[] | TWildCard | undefined;
+  // biome-ignore lint/complexity/noBannedTypes: published return type; see Access#getCustomData
   getCustomData(): Object | undefined;
   getDecisionCode(): DecisionCode;
   isEvaluated(): boolean;

@@ -1,16 +1,16 @@
 export class InvalidEnvironmentValueError extends Error {
-  private value: any;
+  private value: unknown;
 
-  public constructor(value: any) {
+  public constructor(value: unknown) {
     super(`Invalid environment value: ${value}`);
     this.value = value;
   }
 
-  public getValue(): any {
+  public getValue(): unknown {
     return this.value;
   }
 
-  public static hasInstance(err: any): err is InvalidEnvironmentValueError {
+  public static hasInstance(err: unknown): err is InvalidEnvironmentValueError {
     return err instanceof InvalidEnvironmentValueError;
   }
 }

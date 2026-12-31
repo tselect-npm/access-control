@@ -1,10 +1,14 @@
-import * as Lodash from 'lodash';
-import { IConditionModifiersManager } from '../interfaces/condition-modifiers-manager';
-import { TConditionOperatorHandler } from '../types/condition-operator-handler';
-import { TConditionValue } from '../types/condition-value';
+import Lodash from 'lodash';
+import type { IConditionModifiersManager } from '../interfaces/condition-modifiers-manager';
+import type { TConditionOperatorHandler } from '../types/condition-operator-handler';
+import type { TConditionValue } from '../types/condition-value';
 
 export class ConditionModifiersManager implements IConditionModifiersManager {
-  public forAllValues(handler: TConditionOperatorHandler, conditionValues: TConditionValue[], environmentValues: any[]): boolean {
+  public forAllValues(
+    handler: TConditionOperatorHandler,
+    conditionValues: TConditionValue[],
+    environmentValues: unknown[],
+  ): boolean {
     if (!environmentValues.length) {
       return true;
     }
@@ -27,8 +31,12 @@ export class ConditionModifiersManager implements IConditionModifiersManager {
     return true;
   }
 
-  public forAllValuesIfExists(handler: TConditionOperatorHandler, conditionValues: TConditionValue[], environmentValues: any[]): boolean {
-    const existingEnvironmentValues = environmentValues.reduce((acc, currentValue) => {
+  public forAllValuesIfExists(
+    handler: TConditionOperatorHandler,
+    conditionValues: TConditionValue[],
+    environmentValues: unknown[],
+  ): boolean {
+    const existingEnvironmentValues = environmentValues.reduce<unknown[]>((acc, currentValue) => {
       if (this.exists(currentValue)) {
         acc.push(currentValue);
       }
@@ -39,7 +47,11 @@ export class ConditionModifiersManager implements IConditionModifiersManager {
     return this.forAllValues(handler, conditionValues, existingEnvironmentValues);
   }
 
-  public forAnyValue(handler: TConditionOperatorHandler, conditionValues: TConditionValue[], environmentValues: any[]): boolean {
+  public forAnyValue(
+    handler: TConditionOperatorHandler,
+    conditionValues: TConditionValue[],
+    environmentValues: unknown[],
+  ): boolean {
     if (!environmentValues.length) {
       return false;
     }
@@ -54,8 +66,12 @@ export class ConditionModifiersManager implements IConditionModifiersManager {
     return false;
   }
 
-  public forAnyValueIfExists(handler: TConditionOperatorHandler, conditionValues: TConditionValue[], environmentValues: any[]): boolean {
-    const existingEnvironmentValues = environmentValues.reduce((acc, currentValue) => {
+  public forAnyValueIfExists(
+    handler: TConditionOperatorHandler,
+    conditionValues: TConditionValue[],
+    environmentValues: unknown[],
+  ): boolean {
+    const existingEnvironmentValues = environmentValues.reduce<unknown[]>((acc, currentValue) => {
       if (this.exists(currentValue)) {
         acc.push(currentValue);
       }
@@ -66,7 +82,11 @@ export class ConditionModifiersManager implements IConditionModifiersManager {
     return this.forAnyValue(handler, conditionValues, existingEnvironmentValues);
   }
 
-  public simpleValue(handler: TConditionOperatorHandler, conditionValues: TConditionValue[], environmentValues: any[]): boolean {
+  public simpleValue(
+    handler: TConditionOperatorHandler,
+    conditionValues: TConditionValue[],
+    environmentValues: unknown[],
+  ): boolean {
     if (!environmentValues.length) {
       return false;
     }
@@ -82,8 +102,12 @@ export class ConditionModifiersManager implements IConditionModifiersManager {
     return false;
   }
 
-  public simpleValueIfExists(handler: TConditionOperatorHandler, conditionValues: TConditionValue[], environmentValues: any[]): boolean {
-    const existingEnvironmentValues = environmentValues.reduce((acc, currentValue) => {
+  public simpleValueIfExists(
+    handler: TConditionOperatorHandler,
+    conditionValues: TConditionValue[],
+    environmentValues: unknown[],
+  ): boolean {
+    const existingEnvironmentValues = environmentValues.reduce<unknown[]>((acc, currentValue) => {
       if (this.exists(currentValue)) {
         acc.push(currentValue);
       }
@@ -98,7 +122,7 @@ export class ConditionModifiersManager implements IConditionModifiersManager {
     return this.simpleValue(handler, conditionValues, existingEnvironmentValues);
   }
 
-  protected exists(value: any): boolean {
+  protected exists(value: unknown): boolean {
     return !Lodash.isUndefined(value);
   }
 }

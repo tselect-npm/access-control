@@ -1,5 +1,5 @@
-import { ISubject } from '../interfaces/subject';
-import { TSubjectPrincipal } from '../types/subject-principal';
+import type { ISubject } from '../interfaces/subject';
+import type { TSubjectPrincipal } from '../types/subject-principal';
 
 export abstract class Subject<T extends object> implements ISubject<T> {
   private data: T;

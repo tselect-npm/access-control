@@ -1,4 +1,7 @@
-import { TPermission } from './permission';
-import { TPermissionId } from './permission-id';
+import type { TPermission } from './permission';
+import type { TPermissionId } from './permission-id';
 
-export type TCreatePermission = Pick<TPermission, 'effect' | 'resource' | 'action' | 'condition' | 'returnedAttributes' | 'customData'> & { id?: TPermissionId };
+export type TCreatePermission = Pick<
+  TPermission,
+  'effect' | 'resource' | 'action' | 'condition' | 'returnedAttributes' | 'customData'
+> & { id?: TPermissionId };
