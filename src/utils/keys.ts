@@ -8,7 +8,7 @@ import { TWildCard } from '../types/wild-card';
 
 export abstract class Keys {
 
-  private static remove(obj: {}, pattern: string) {
+  private static remove(obj: Record<string, any>, pattern: string) {
     if (!pattern) {
       return obj;
     }
@@ -116,20 +116,22 @@ export abstract class Keys {
       return [undefined] as any;
     }
 
+    const record = data as Record<string, any>;
+
     if (isLast) {
-      return Lodash.flattenDeep([data[leadingPart]]);
+      return Lodash.flattenDeep([record[leadingPart]]);
     }
 
     if (isNextUnwind) {
-      if (Array.isArray(data[leadingPart])) {
-        return Lodash.flattenDeep(data[leadingPart].map((element: any) => {
+      if (Array.isArray(record[leadingPart])) {
+        return Lodash.flattenDeep(record[leadingPart].map((element: any) => {
           return this.getValues(element, parts.slice(2).join(PROPERTY_SEPARATOR));
         }));
       } else {
         return [undefined] as any;
       }
     } else {
-      return this.getValues(data[leadingPart], parts.slice(1).join(PROPERTY_SEPARATOR));
+      return this.getValues(record[leadingPart], parts.slice(1).join(PROPERTY_SEPARATOR));
     }
   }
 
@@ -197,7 +199,7 @@ export abstract class Keys {
       }
 
       if (shouldRemove) {
-        this.remove(result, key);
+        this.remove(result as Record<string, any>, key);
       }
     }
 
@@ -206,13 +208,14 @@ export abstract class Keys {
 
   public static list(obj: {}, prefix = ''): string[] {
     const result: string[] = [];
+    const record = obj as Record<string, any>;
 
     for (const key of Object.getOwnPropertyNames(obj)) {
-      const objValue = obj[key];
+      const objValue = record[key];
 
       if (Array.isArray(objValue)) {
-        if (Lodash.isPlainObject(obj[key][0])) {
-          const allKeys: Set<string> = obj[key].reduce((set: Set<string>, element: {}) => {
+        if (Lodash.isPlainObject(record[key][0])) {
+          const allKeys: Set<string> = record[key].reduce((set: Set<string>, element: {}) => {
             const elementKeys = this.list(element);
             for (const elementKey of elementKeys) {
               set.add(elementKey);
@@ -230,7 +233,7 @@ export abstract class Keys {
       }
 
       if (Lodash.isPlainObject(objValue)) {
-        result.push(...this.list(obj[key], this.toPath([key], prefix)));
+        result.push(...this.list(record[key], this.toPath([key], prefix)));
         continue;
       }
 

@@ -4,8 +4,23 @@
   "version": "1.0.8",
   "author": "Sylvain Estevez",
   "license": "MIT",
-  "main": "dist/index.js",
-  "typings": "dist/index.d.ts",
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.mjs",
+  "types": "./dist/index.d.mts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.mts",
+        "default": "./dist/index.mjs"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    },
+    "./package.json": "./package.json"
+  },
   "files": [
     "dist"
   ],
@@ -22,11 +37,11 @@
     "cov": "vitest run --coverage",
     "lint": "tslint --project ./",
     "fix": "tslint --fix --project ./",
-    "compile": "tsc",
-    "build": "rm -rf dist && mkdir dist && tsc --noEmit false",
-    "prepare": "npm run build",
+    "build": "tsdown",
     "prepublishOnly": "npm run lint && npm run cov && npm run build",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit",
+    "prepack": "pnpm build"
   },
   "keywords": [
     "tselect",
@@ -49,8 +64,9 @@
     "@vitest/coverage-v8": "^5.1.2",
     "express": "^5.3.0",
     "supertest": "7.3.2",
+    "tsdown": "^0.23.13",
     "tslint": "6.1.3",
-    "typescript": "^4.9.5",
+    "typescript": "^7.1.2",
     "vitest": "^5.1.2"
   },
   "packageManager": "pnpm@11.21.0"

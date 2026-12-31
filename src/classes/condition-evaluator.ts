@@ -12,6 +12,8 @@ import { TConditionModifierHandler } from '../types/condition-modifier-handler';
 import { TConditionOperatorHandler } from '../types/condition-operator-handler';
 import { TEnvironment } from '../types/environment';
 import { TPermissionCondition } from '../types/permission-condition';
+import { TConditionValue } from '../types/condition-value';
+import { TPermissionConditionOperatorDescription } from '../types/permission-condition-operator-description';
 import { Keys } from '../utils/keys';
 import { parseConditionValue } from '../utils/parse-condition-value';
 import { ConditionEvaluation } from './condition-evaluation';
@@ -49,23 +51,29 @@ export class ConditionEvaluator implements IConditionEvaluator {
     const operators = Object.keys(condition);
 
     for (const operator of operators) {
-      const operatorHandler: TConditionOperatorHandler = this.conditionOperatorsHandlerManager[operator];
+      // Operators and modifiers are looked up by the name the permission spells, which
+      // the managers' interfaces cannot express: anything not a method is refused below.
+      const operatorHandler = (this.conditionOperatorsHandlerManager as unknown as Record<string, unknown>)[
+        operator
+      ] as TConditionOperatorHandler;
 
       if (typeof operatorHandler !== 'function') {
         return evaluation.error(ConditionEvaluationErrorCode.UNKNOWN_OPERATOR, { value: operator });
       }
 
-      const operatorDescription = condition[operator];
+      const operatorDescription = condition[operator as ConditionOperator] as TPermissionConditionOperatorDescription;
       const modifiers = Object.keys(operatorDescription);
 
       for (const modifier of modifiers) {
-        const modifierHandler: TConditionModifierHandler = this.conditionModifierHandlerManager[modifier];
+        const modifierHandler = (this.conditionModifierHandlerManager as unknown as Record<string, unknown>)[
+          modifier
+        ] as TConditionModifierHandler;
 
         if (typeof modifierHandler !== 'function') {
           return evaluation.error(ConditionEvaluationErrorCode.UNKNOWN_MODIFIER, { value: modifier });
         }
 
-        const modifierHash = operatorDescription[modifier];
+        const modifierHash = operatorDescription[modifier as ConditionModifier] as Record<string, TConditionValue | TConditionValue[]>;
         const attributePaths = Object.keys(modifierHash);
 
         for (const attributePath of attributePaths) {
