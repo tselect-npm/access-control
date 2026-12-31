@@ -237,3 +237,15 @@ describe('Keys and prototype keys', () => {
     expect(Object.getOwnPropertyNames(Object.prototype).sort()).toStrictEqual(before);
   });
 });
+
+describe('Keys.filter() without patterns', () => {
+  it('returns nothing for undefined or null, exactly as for []', () => {
+    const data = { a: 1, b: { c: 2 } };
+    for (const patterns of [undefined, null]) {
+      expect(Keys.filter(data, patterns)).toStrictEqual(Keys.filter(data, []));
+      expect(Keys.filter(data, patterns)).toStrictEqual({});
+      expect(Keys.filter([data, data], patterns)).toStrictEqual([{}, {}]);
+    }
+    expect(data).toStrictEqual({ a: 1, b: { c: 2 } });
+  });
+});

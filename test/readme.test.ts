@@ -29,6 +29,7 @@ import type {
   TPermission,
   TPermissionCondition,
   TPermissionConditionOperatorDescription,
+  TPermissionEffect,
   TPermissionOrId,
   TResource,
   TSubjectOrPrincipal,
@@ -185,11 +186,18 @@ const ADMIN_POLICY: TPermission = { id: 'AdminPolicy', effect: PermissionEffect.
 
 describe('README: Usage', () => {
   describe('Simple role based access control', () => {
-    it('declares permissions with PermissionEffect, as TPermission requires', () => {
-      const block = section('### Simple role based access control');
-      expect(block).toContain("import { PermissionEffect } from '@tselect/access-control';");
-      // A string literal is not assignable to the PermissionEffect enum: `effect: 'allow'` does not compile.
-      expect(README).not.toMatch(/effect: 'allow',/);
+    it("declares permissions with effect: 'allow', which TPermission accepts as well as the enum", async () => {
+      expect(section('### Simple role based access control')).toMatch(/effect: 'allow',/);
+      const asString: TPermission = { id: 's', effect: 'allow', resource: 'posts', action: 'read' };
+      const asEnum: TPermission = { id: 'e', effect: PermissionEffect.ALLOW, resource: 'posts', action: 'read' };
+      const denied: TPermission = { id: 'd', effect: 'deny', resource: 'posts', action: 'read' };
+      const accessControl = new AccessControl({ store: { getPermissionsForSubject: () => [asString, asEnum] } });
+      expect(await accessControl.can(new UserSubject({ id: 1 }), 'posts', 'read')).toBe(true);
+      const denying = new AccessControl({ store: { getPermissionsForSubject: () => [asEnum, denied] } });
+      expect(await denying.can(new UserSubject({ id: 1 }), 'posts', 'read')).toBe(false);
+      // @ts-expect-error -- anything else is still rejected
+      const invalid: TPermission = { id: 'x', effect: 'maybe', resource: 'posts', action: 'read' };
+      expect(invalid.effect).toBe('maybe');
     });
 
     it('answers every `can()` line with the result its comment states', async () => {
@@ -494,9 +502,9 @@ describe('README: Filtering returned attributes', () => {
     expect(await none.accessControl.can(none.customer, 'posts', 'read')).toBe(true);
   });
 
-  it('filters the payload with Keys.filter(data, access.getReturnedAttributes() || [])', async () => {
+  it('filters the payload with Keys.filter(data, access.getReturnedAttributes())', async () => {
     expect(section('### Filtering returned attributes')).toContain(
-      'Keys.filter(data, access.getReturnedAttributes() || [])',
+      'Keys.filter(data, access.getReturnedAttributes());',
     );
     const returnedAttributes = ['id', 'title', 'content', 'created_by'];
     const { accessControl, customer, admin } = freshStore(
@@ -514,15 +522,15 @@ describe('README: Filtering returned attributes', () => {
     );
 
     const access = await accessControl.authorize(customer, 'posts', 'read');
-    expect(Keys.filter(posts, access.getReturnedAttributes() || [])).toEqual([
+    expect(Keys.filter(posts, access.getReturnedAttributes())).toEqual([
       { id: 1, title: 'A', content: 'a', created_by: 1 },
       { id: 2, title: 'B', content: 'b', created_by: 2 },
     ]);
 
-    // Without the fallback, a decisive permission with no returnedAttributes (the admin's) makes Keys.filter throw.
+    // A decisive permission with no returnedAttributes (the admin's) gives undefined, which returns nothing, like [].
     const adminAccess = await accessControl.authorize(admin, 'posts', 'read');
-    expect(() => Keys.filter(posts, adminAccess.getReturnedAttributes() as string[])).toThrow(TypeError);
-    expect(Keys.filter(posts, adminAccess.getReturnedAttributes() || [])).toEqual([{}, {}]);
+    expect(adminAccess.getReturnedAttributes()).toBeUndefined();
+    expect(Keys.filter(posts, adminAccess.getReturnedAttributes())).toEqual([{}, {}]);
   });
 });
 
@@ -942,7 +950,7 @@ describe('README: API', () => {
       m[1].split(',').map((name) => name.trim()),
     ).flat();
     expect([...listed].sort()).toEqual([...declared].sort());
-    expect(listed).toHaveLength(22);
+    expect(listed).toHaveLength(23);
     expectTypeOf<TReadmeTypes>().toBeArray();
   });
 
@@ -1020,12 +1028,12 @@ describe('README: API', () => {
     expect(access.getJournal()[1].conditionEvaluation.succeeded).toBe(true);
   });
 
-  it('IAccess: environment, toJSON and Access.fromJSON round-trip; getResource/getAction are on Access only', async () => {
+  it('IAccess: environment, resource, action, and the toJSON / Access.fromJSON round-trip', async () => {
     const accessControl = new AccessControl({ store: { getPermissionsForSubject: () => [allow('a')] } });
     const access: IAccess = await accessControl.authorize(new UserSubject({ id: 1 }), 'posts', 'read', { x: 1 });
     expect(access.getEnvironment()).toEqual({ x: 1 });
-    // @ts-expect-error -- the README says getResource() is not part of IAccess
     expect(access.getResource()).toBe('posts');
+    expect(access.getAction()).toBe('read');
     expect(access).toBeInstanceOf(Access);
     const copy = Access.fromJSON(access.toJSON());
     expect(copy.toJSON()).toEqual(access.toJSON());
@@ -1091,6 +1099,7 @@ type TReadmeTypes = [
   IConditionOperatorsManager,
   IConditionModifiersManager,
   TPermission,
+  TPermissionEffect,
   TPermissionCondition,
   TPermissionConditionOperatorDescription,
   TPermissionOrId,

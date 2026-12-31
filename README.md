@@ -86,8 +86,6 @@ const accessControl = new AccessControl({ store });
 We're now ready to declare permissions:
 
 ```typescript
-import { PermissionEffect } from '@tselect/access-control';
-
 const customer = new UserSubject({ id: 1 });
 const admin = new UserSubject({ id: 2 });
 
@@ -95,14 +93,14 @@ store
   .addPermissionToRole(Role.CUSTOMER, {
     // Limited power for customers
     id: 'CustomerPostsPolicy',
-    effect: PermissionEffect.ALLOW,
+    effect: 'allow',
     resource: 'posts',
     action: ['create', 'read'],
   })
   .addPermissionToRole(Role.ADMIN, {
     // Full power for admins
     id: 'AdminPolicy',
-    effect: PermissionEffect.ALLOW,
+    effect: 'allow',
     resource: '*',
     action: '*',
   })
@@ -128,7 +126,7 @@ Let's create some more specific permissions, in a fresh store. Allow permissions
 store
   .addPermissionToRole(Role.CUSTOMER, {
     id: 'CustomerCreatePostPolicy',
-    effect: PermissionEffect.ALLOW,
+    effect: 'allow',
     resource: 'posts',
     action: 'create',
     condition: {
@@ -141,7 +139,7 @@ store
   })
   .addPermissionToRole(Role.ADMIN, {
     id: 'AdminPolicy',
-    effect: PermissionEffect.ALLOW,
+    effect: 'allow',
     resource: '*',
     action: '*',
   });
@@ -776,7 +774,7 @@ Let's say that we want to expose an endpoint and allows our users to modify thei
 ```typescript
 store.addPermissionToRole(Role.CUSTOMER, {
   id: 'CustomerUpdateInformationPolicy',
-  effect: PermissionEffect.ALLOW,
+  effect: 'allow',
   resource: 'users',
   action: 'update',
   condition: {
@@ -794,7 +792,7 @@ Thanks to TSelect's variables, we have a more dynamic way of doing this.
 ```typescript
 store.addPermissionToRole(Role.CUSTOMER, {
   id: 'CustomerUpdateInformationPolicy',
-  effect: PermissionEffect.ALLOW,
+  effect: 'allow',
   resource: 'users',
   action: 'update',
   condition: {
@@ -843,7 +841,7 @@ If you need to control which fields are exposed in the responses to your differe
 ```typescript
 store.addPermissionToRole(Role.CUSTOMER, {
   id: 'CustomerReadPostPolicy',
-  effect: PermissionEffect.ALLOW,
+  effect: 'allow',
   resource: 'posts',
   action: 'read',
   condition: {
@@ -883,7 +881,7 @@ However, in most applications, the consumer is not expected to provide the field
 ```typescript
 store.addPermissionToRole(Role.CUSTOMER, {
   id: 'CustomerReadPostPolicy',
-  effect: PermissionEffect.ALLOW,
+  effect: 'allow',
   resource: 'posts',
   action: 'read',
   returnedAttributes: ['id', 'title', 'content', 'created_by'],
@@ -923,9 +921,9 @@ app.get('/posts', authenticate(), async (req: Request, res: Response) => {
   if (access.isAllowed()) {
     const data = await postService.list();
 
-    // Keys.filter() accepts both objects and arrays. It needs patterns, so fall back to [] (return nothing) when the
-    // decisive permission defines no returned attributes.
-    const payload = Keys.filter(data, access.getReturnedAttributes() || []);
+    // Keys.filter() accepts both objects and arrays. When the decisive permission defines no returned attributes,
+    // getReturnedAttributes() is undefined and Keys.filter() returns nothing, as it does for [].
+    const payload = Keys.filter(data, access.getReturnedAttributes());
 
     res.status(200).json(payload);
   } else {
@@ -976,7 +974,7 @@ No matter how permissions are stored, TSelect expects a permission to look like 
 ```typescript
 type TPermission = {
   id: string | number; // A unique identifier for this permission
-  effect: PermissionEffect; // Whether this permission allows or denies access: 'allow' or 'deny'
+  effect: 'allow' | 'deny' | PermissionEffect; // Whether this permission allows or denies access
   resource: string | string[]; // Either a list or a single resource
   action: string | string[]; // Either a list or a single action
   returnedAttributes?: string[] | '*'; // A list of attributes to return, or '*' for all of them
@@ -1260,7 +1258,7 @@ The decision returned by `authorize()`, typed as `IAccess`.
 - `getJournal(): TAccessJournal` — one entry per permission evaluated, with its condition evaluation. Deny permissions are evaluated first and evaluation stops at the decisive one, so it can be shorter than the considered permissions.
 - `getEnvironment()`
 - `toJSON()` / `Access.fromJSON(json)`
-- `getResource()` / `getAction()` — on the `Access` class only, not on `IAccess`.
+- `getResource()` / `getAction()` — what was asked for.
 
 ### `MemoryStore`
 
@@ -1275,7 +1273,7 @@ Abstract. Holds a subject's attributes (`get(key)`, `set(key, value)`); subclass
 Attribute paths over plain objects and arrays, in the syntax `returnedAttributes` uses.
 
 - `Keys.list(obj): string[]` — every leaf path, arrays of objects unwound as `key.[].sub`.
-- `Keys.filter(data, patterns, allowMutateData = false)` — keep (or, with `!`, drop) the matching paths. Returns a deep copy unless `allowMutateData` is `true`.
+- `Keys.filter(data, patterns, allowMutateData = false)` — keep (or, with `!`, drop) the matching paths. Returns a deep copy unless `allowMutateData` is `true`. `undefined` or `null` patterns return nothing, like `[]` — pass `'*'` for everything.
 - `Keys.getValues(data, path): unknown[]` — every value at `path`, flattened.
 - `Keys.implies(pattern, key): boolean`
 
@@ -1293,7 +1291,7 @@ Attribute paths over plain objects and arrays, in the syntax `returnedAttributes
 
 ### Types
 
-`IAccessControl`, `IAccess`, `IAccessAuthorizer`, `IStore`, `ISubject`, `IConditionEvaluator`, `IConditionEvaluation`, `IConditionOperatorsManager`, `IConditionModifiersManager`, `TPermission`, `TPermissionCondition`, `TPermissionConditionOperatorDescription`, `TPermissionOrId`, `TSubjectOrPrincipal`, `TResource`, `TAction`, `TEnvironment`, `TAccessJSON`, `TAccessJournal`, `TAccessJournalEntry`, `TAccessConstructorOptions`, `TAccessControlManagerConstructorOptions`.
+`IAccessControl`, `IAccess`, `IAccessAuthorizer`, `IStore`, `ISubject`, `IConditionEvaluator`, `IConditionEvaluation`, `IConditionOperatorsManager`, `IConditionModifiersManager`, `TPermission`, `TPermissionEffect`, `TPermissionCondition`, `TPermissionConditionOperatorDescription`, `TPermissionOrId`, `TSubjectOrPrincipal`, `TResource`, `TAction`, `TEnvironment`, `TAccessJSON`, `TAccessJournal`, `TAccessJournalEntry`, `TAccessConstructorOptions`, `TAccessControlManagerConstructorOptions`.
 
 ## License
 
