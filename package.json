@@ -1,6 +1,6 @@
 {
   "name": "@tselect/access-control",
-  "version": "1.0.8",
+  "version": "2.0.0",
   "description": "RBAC and ABAC access control for Node.js and TypeScript: IAM-style permissions with conditions over request attributes, and attribute filtering.",
   "keywords": [
     "tselect",
