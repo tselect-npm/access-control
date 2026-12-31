@@ -35,6 +35,7 @@ export type { TEnvironment } from './types/environment';
 export type { TPermission } from './types/permission';
 export type { TPermissionCondition } from './types/permission-condition';
 export type { TPermissionConditionOperatorDescription } from './types/permission-condition-operator-description';
+export type { TPermissionEffect } from './types/permission-effect';
 export type { TPermissionOrId } from './types/permission-or-id';
 export type { TResource } from './types/resource';
 export type { TSubjectOrPrincipal } from './types/subject-or-principal';

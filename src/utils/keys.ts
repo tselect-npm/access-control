@@ -159,20 +159,27 @@ export abstract class Keys {
   ): T[];
   public static filter<T extends {}>(
     data: T[],
-    matchingPatterns: string | string[],
+    matchingPatterns: string | string[] | null | undefined,
     allowMutateData?: boolean,
   ): Partial<T>[];
   public static filter<T extends {}>(
     data: T,
-    matchingPatterns: string | string[],
+    matchingPatterns: string | string[] | null | undefined,
     allowMutateData?: boolean,
   ): Partial<T>;
   // biome-ignore lint/complexity/noBannedTypes: published constraint; `{}` admits primitives, which filter returns unchanged
   public static filter<T extends {} | {}[]>(
     data: T | T[],
-    matchingPatterns: string | string[],
+    matchingPatterns: string | string[] | null | undefined,
     allowMutateData = false,
   ): Partial<T> | Partial<T>[] {
+    // No patterns means nothing is returned, exactly like []. It is what an access hands over when its decisive
+    // permission declares no returnedAttributes, or when there is no decisive permission at all — so it must fail
+    // closed. Pass '*' explicitly for "everything".
+    if (matchingPatterns === undefined || matchingPatterns === null) {
+      matchingPatterns = [];
+    }
+
     if (Keys.isWildCard(matchingPatterns)) {
       return allowMutateData ? data : Lodash.cloneDeep(data);
     }
