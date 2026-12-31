@@ -38,10 +38,8 @@
     "typescript"
   ],
   "dependencies": {
-    "@bluejay/utils": "4.0.0",
     "lodash": "4.17.21",
-    "moment": "2.29.4",
-    "uuid": "^3.4.0"
+    "moment": "2.29.4"
   },
   "devDependencies": {
     "@types/express": "5.0.6",
@@ -49,7 +47,6 @@
     "@types/moment": "^2.13.0",
     "@types/node": "22.20.8",
     "@types/supertest": "^7.2.1",
-    "@types/uuid": "^3.4.12",
     "@vitest/coverage-v8": "^5.1.2",
     "express": "^5.3.0",
     "supertest": "7.3.2",

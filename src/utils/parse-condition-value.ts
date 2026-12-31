@@ -1,4 +1,4 @@
-import { makeArray } from '@bluejay/utils';
+import { makeArray } from './make-array';
 import { TEnvironment } from '../types/environment';
 import { Keys } from './keys';
 

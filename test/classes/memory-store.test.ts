@@ -16,6 +16,13 @@ describe('MemoryStore', () => {
       const permission = store.createPermission({ effect: PermissionEffect.ALLOW, resource: '*', action: '*' });
       expect(permission.id).toBeTypeOf('string');
     });
+    it('should assign a distinct v4 UUID, as uuid.v4() did', () => {
+      const store = new MemoryStore();
+      const make = () => store.createPermission({ effect: PermissionEffect.ALLOW, resource: '*', action: '*' }).id;
+      const [a, b] = [make(), make()];
+      expect(a).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+      expect(b).not.toBe(a);
+    });
     it('should preserve the existing id', () => {
       const store = new MemoryStore();
       const permission = store.createPermission({ id: '1', effect: PermissionEffect.ALLOW, resource: '*', action: '*' });

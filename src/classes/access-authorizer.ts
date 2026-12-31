@@ -1,4 +1,4 @@
-import { makeArray } from '@bluejay/utils';
+import { makeArray } from '../utils/make-array';
 import { DecisionCode } from '../constants/decision-code';
 import { PermissionEffect } from '../constants/permission-effect';
 import { RESOURCE_PARTS_SEPARATOR } from '../constants/resource-parts-separator';

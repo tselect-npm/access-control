@@ -1,5 +1,4 @@
 import Lodash from 'lodash';
-import * as UUID from 'uuid';
 import { IStore } from '../interfaces/store';
 import { ISubject } from '../interfaces/subject';
 import { TCreatePermission } from '../types/create-permission';
@@ -28,7 +27,7 @@ export class MemoryStore implements IStore {
 
   public createPermission(permission: TCreatePermission): TPermission {
     if (!permission.id) {
-      permission.id = UUID.v4();
+      permission.id = globalThis.crypto.randomUUID();
     }
     this.permissions.set(permission.id, permission as TPermission);
     return permission as TPermission;

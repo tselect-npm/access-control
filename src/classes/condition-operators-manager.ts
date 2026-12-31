@@ -1,4 +1,4 @@
-import { TConstructible } from '@bluejay/utils';
+import { TConstructible } from '../types/constructible';
 import Lodash from 'lodash';
 import moment from 'moment';
 import { Moment } from 'moment';

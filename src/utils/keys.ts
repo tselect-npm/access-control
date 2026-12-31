@@ -1,4 +1,4 @@
-import { makeArray } from '@bluejay/utils';
+import { makeArray } from './make-array';
 import Lodash from 'lodash';
 import { BANG } from '../constants/bang';
 import { PROPERTY_SEPARATOR } from '../constants/property-separator';
